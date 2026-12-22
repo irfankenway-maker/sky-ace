@@ -28,7 +28,7 @@ npm run dev
 
 `npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium).
 
-Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are made by `tools/voices.py` with the Kokoro speech model. Run `node tools/lines.mjs | python tools/voices.py MODEL_DIR` after changing any radio line.
+Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are recorded with Eleven v4, following the acting notes in `tools/direction.txt`. After changing a radio line, record it as `KEY.mp3` and run `node tools/lines.mjs | python tools/voices.py RECORDINGS_DIR` with the recordings of every line.
 
 | File | What it does |
 |---|---|
