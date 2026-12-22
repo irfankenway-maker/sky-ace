@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colorize, loft, both, makeJet } from './models.js';
 
+const MARK = '#ffe14d';   // the target you are aiming at, as on the main display
 const TAU = Math.PI * 2, INK = '#101218', SW = '#c9ced6', clamp = (x, a, b) => Math.max(a, Math.min(b, x)), damp = (x, t, k, dt) => x + (t - x) * (1 - Math.exp(-k * dt));
 const m4 = new THREE.Matrix4(), e0 = new THREE.Euler(), q0 = new THREE.Quaternion(), v0 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 const FONT = (s, w = 700) => `${w} ${s}px "Saira Extra Condensed",sans-serif`;
@@ -157,13 +158,13 @@ const PAGES = {
   radar(x, w, h, g, c) {   // what the nose radar sees: distance upwards, bearing sideways
     const p = g.p; x.strokeStyle = c.dim; x.lineWidth = 2; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(w * i / 4, 0); x.lineTo(w * i / 4, h); x.moveTo(0, h * i / 4); x.lineTo(w, h * i / 4); x.stroke(); }
     const s = (Math.sin(g.t * 1.9) * .5 + .5) * w; x.strokeStyle = c.line; x.globalAlpha = .55; x.beginPath(); x.moveTo(s, 0); x.lineTo(s, h); x.stroke(); x.globalAlpha = 1;
-    for (const d of g.drones) { const dx = d.pos.x - p.pos.x, dz = d.pos.z - p.pos.z, D = Math.hypot(dx, dz); let a = Math.atan2(-dx, -dz) - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 1.05 || D > 2600) continue; const X = w / 2 - a / 1.05 * w * .48, Y = h - D / 2600 * h * .95 - 8; x.fillStyle = d.must ? c.must : c.foe; x.fillRect(X - 7, Y - 5, 14, 10); if (d === g.target) { x.strokeStyle = c.text; x.lineWidth = 3; x.strokeRect(X - 14, Y - 12, 28, 24); } }
+    for (const d of g.drones) { const dx = d.pos.x - p.pos.x, dz = d.pos.z - p.pos.z, D = Math.hypot(dx, dz); let a = Math.atan2(-dx, -dz) - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 1.05 || D > 2600) continue; const X = w / 2 - a / 1.05 * w * .48, Y = h - D / 2600 * h * .95 - 8; x.fillStyle = d.must ? c.must : c.foe; x.fillRect(X - 7, Y - 5, 14, 10); if (d === g.target) { x.strokeStyle = MARK; x.lineWidth = 5; x.strokeRect(X - 14, Y - 12, 28, 24); } }
     label(x, c, 'TRK', 8, 24); label(x, c, '80', w - 8, 24, 'right'); if (g.locked) { x.fillStyle = c.foe; x.font = FONT(30, 800); x.textAlign = 'center'; x.fillText('LOCK', w / 2, h - 12); }
   },
   map(x, w, h, g, c) {   // everything around you, nose up
     const p = g.p, cx = w / 2, cy = h * .6, S = h * .52 / 1500, co = Math.cos(p.yaw), si = Math.sin(p.yaw), at = (o) => { const dx = o.x - p.pos.x, dz = o.z - p.pos.z; return [cx + (dx * co - dz * si) * S, cy + (dx * si + dz * co) * S]; };
     x.strokeStyle = c.dim; x.lineWidth = 2; for (const r of [500, 1000, 1500]) { x.beginPath(); x.arc(cx, cy, r * S, 0, TAU); x.stroke(); } x.fillStyle = c.text; x.font = FONT(22); x.textAlign = 'center'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + p.yaw, r = 1500 * S - 14; x.fillText(['N', 3, 6, 'E', 12, 15, 'S', 21, 24, 'W', 30, 33][i], cx + Math.sin(a) * r, cy - Math.cos(a) * r + 7); }
-    for (const f of g.allies) if (f.obj.visible) { const [X, Y] = at(f.pos); tri(x, X, Y, 8, c.ally, p.yaw - f.yaw); } for (const d of g.drones) { const [X, Y] = at(d.pos); x.fillStyle = d.must ? c.must : c.foe; if (d.T.site || d.T.part) x.fillRect(X - 6, Y - 6, 12, 12); else tri(x, X, Y, 10, x.fillStyle, p.yaw - d.yaw); if (d === g.target) { x.strokeStyle = c.text; x.lineWidth = 2.5; x.beginPath(); x.arc(X, Y, 16, 0, TAU); x.stroke(); } }
+    for (const f of g.allies) if (f.obj.visible) { const [X, Y] = at(f.pos); tri(x, X, Y, 8, c.ally, p.yaw - f.yaw); } for (const d of g.drones) { const [X, Y] = at(d.pos); x.fillStyle = d.must ? c.must : c.foe; if (d.T.site || d.T.part) x.fillRect(X - 6, Y - 6, 12, 12); else tri(x, X, Y, 10, x.fillStyle, p.yaw - d.yaw); if (d === g.target) { x.strokeStyle = MARK; x.lineWidth = 4; x.beginPath(); x.arc(X, Y, 16, 0, TAU); x.stroke(); } }
     if (g.inc) { const [X, Y] = at(g.inc.p); x.strokeStyle = '#ff3040'; x.lineWidth = 4; x.beginPath(); x.moveTo(cx, cy); x.lineTo(X, Y); x.stroke(); } tri(x, cx, cy, 12, c.text, 0);
   },
   stores(x, w, h, g, c) {   // weapons left, and where the airframe is hurt

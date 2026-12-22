@@ -16,6 +16,8 @@ export const dirOf = (yaw, pitch, o) => o.set(-Math.sin(yaw) * Math.cos(pitch), 
 
 // ---- balance -------------------------------------------------------------
 export const FLIGHT = { cruise: 158, burner: 262, brake: 94, stall: 76, recover: 98, pitch: 1.08, push: .62, roll: 3.1, gravity: 50, ceiling: 1500 };
+// The throttle: hold to gain or lose speed, let go and the jet carries it, easing back to cruise over half a minute. Hard turns and climbs cost speed, dives give it back.
+export const THROTTLE = { top: 285, push: 33, brake: 42, ease: .055, settle: 6, climb: 34, turn: 13, highG: 26 };
 const AHEAD = [.12, .25, .4, .55, .75, .95, 1.2, 1.5, 1.85, 2.25, 2.7];
 const STD = { dmg: 82, range: 1300, speed: 470, turn: 3.3, reload: 2.8, lock: .75 };   // the everyday missile, two rails
 const TYPES = {
@@ -58,7 +60,7 @@ export class Game {
     this.run = run || null; const M = this.M = mods(this.run), D = this.D = mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal; M.wing *= D.wing; this.foes = 0; this.foeGap = 0;
     this.clearAll(); const p = this.p;
     p.sx = p.sy = p.roll = 0; p.bank = 0; p.speed = 150; this.hullMax = Math.round(this.J.hull * M.hull); this.msl = this.J.msl; this.rails = [1, 1]; this.sp = this.spMax = Math.round(this.J.sp * this.W.sp * M.sp); this.spT = 1;
-    Object.assign(this, { hull: this.hullMax, sinceHit: 9, boost: 1, boostLock: false, boosting: 0, braking: 0, gunT: 0, time: 0, score: 0, kills: 0, wave: -1, waveT: 3.2, target: null, lock: 0, locked: false, cloud: 0, slow: 1, slowT: 0, out: 0, warnT: 0, incoming: false, inc: null, endT: 0, result: null, hits: 0, shots: 0, combo: 0, comboT: 0, archN: 0, flash: 0, freeze: 0, dead: false, stalled: false, pull: false, stallT: 0, callT: 0, need: 0, g: 1, said: {}, fires: [], crashed: false, hitT: 0, order: 'split', orderT: 0, flareT: 0, pickT: 0, swapT: 0, help: 0, level: 0, wdone: 0 });
+    Object.assign(this, { hull: this.hullMax, sinceHit: 9, boost: 1, boostLock: false, boosting: 0, braking: 0, highG: 0, stalled: false, gunT: 0, time: 0, score: 0, kills: 0, wave: -1, waveT: 3.2, target: null, lock: 0, locked: false, cloud: 0, slow: 1, slowT: 0, out: 0, warnT: 0, incoming: false, inc: null, endT: 0, result: null, hits: 0, shots: 0, combo: 0, comboT: 0, archN: 0, flash: 0, freeze: 0, dead: false, stalled: false, pull: false, stallT: 0, callT: 0, need: 0, g: 1, said: {}, fires: [], crashed: false, hitT: 0, order: 'split', orderT: 0, flareT: 0, pickT: 0, swapT: 0, help: 0, level: 0, wdone: 0 });
     this.jet.visible = true; this.ribs = [this.fx.ribbon('#fff0df', .55, .75), this.fx.ribbon('#fff0df', .55, .75)];
   }
   place(x, y, z, yaw) { const p = this.p; p.pos.set(x, y, z); p.q.setFromAxisAngle(Y, yaw); this.derive(); p.vel.copy(p.fwd).multiplyScalar(p.speed); this.cq.copy(p.q); this.placeCam(1, true); }
@@ -128,17 +130,34 @@ export class Game {
   }
   derive() { const p = this.p; p.fwd.set(0, 0, -1).applyQuaternion(p.q); p.up.set(0, 1, 0).applyQuaternion(p.q); eu.setFromQuaternion(p.q, 'YXZ'); p.pitch = Math.asin(clamp(p.fwd.y, -1, 1)); if (Math.abs(p.fwd.y) < .995) p.yaw = Math.atan2(-p.fwd.x, -p.fwd.z); p.roll = eu.z; }
   spin(axis, ang) { this.p.q.multiply(q1.setFromAxisAngle(axis, ang)); }
+  // How fast the speed changes with the throttle, in place of the boost meter
+  thrust(dt, end, load) {
+    const p = this.p, T = THROTTLE, k = this.J.speed, cruise = FLIGHT.cruise * k, up = input.boost && !end ? input.thr : 0, down = input.brake && !end ? input.brk : 0, v = p.speed;
+    this.boost = 1; this.boostLock = false; this.boosting = damp(this.boosting, up * (1 - down * .6), 5, dt); this.braking = damp(this.braking, down, 6, dt); const was = this.highG; this.highG = damp(this.highG, load > .5 && (up > .4 && down > .4 || down > .4 && input.hard) && v > FLIGHT.stall + 6 ? 1 : 0, 6, dt); if (was < .5 && this.highG >= .5) { play('whoosh'); buzz(30); }
+    // half a trigger holds half the extra speed; the push fades as the air thickens up
+    const top = cruise + up * (T.top * k - cruise); let a = up && v < top ? T.push * k * (.5 + .5 * this.M.burner) * (.35 + .65 * up) * Math.min(1, (top - v) / 45) : clamp((cruise - v) * T.ease, -T.settle, T.settle); if (down) a = Math.min(a, 6) - T.brake * down * (1 - this.highG * .8);
+    if (v > T.top * k) a -= (v - T.top * k) * .4;   // a long dive runs into thick air
+    // In the simple flight model ordinary turns and climbs never stall the jet: only the brakes, a long High-G turn or a climb straight up do
+    const spare = settings.expert ? 1 : clamp((v - 92) / 45, 0, 1), up2 = p.fwd.y > 0 ? (1 - (this.grab || 0)) * (p.fwd.y > .75 ? 1 : spare) : 1;
+    return a - p.fwd.y * T.climb * up2 - load * T.turn * spare - this.highG * T.highG;
+  }
+  // Slow jets turn tighter, fast ones wider, and a High-G turn beats both for as long as the speed lasts.
+  bite() { const v = this.p.speed / this.J.speed; return (v < 158 ? 1 + (158 - v) / 63 * .26 : 1 - Math.min(1, (v - 158) / 110) * .2) * (1 + this.highG * .55); }
+  stalling(dt) {
+    const p = this.p, F = FLIGHT; if (!this.stalled && p.speed < F.stall && !this.D.free) { this.stalled = true; this.stallT = 0; this.call('stall'); } else if (this.stalled && p.speed > F.recover) this.stalled = false;
+    if (this.stalled) { this.stallT -= dt; if (this.stallT <= 0) { this.stallT = .5; play('stall'); } this.drop(1.0 * dt, -1); this.shake = Math.max(this.shake, .22); }
+  }
   throttle(dt, end) {
-    const F = FLIGHT, wantB = input.boost && !this.boostLock && !end; if (wantB) { if (!this.D.free) this.boost -= dt * .2 / this.M.burner; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; } } else { this.boost = Math.min(1, this.boost + dt * .15 * this.M.burner); if (this.boost > .25) this.boostLock = false; }
+    this.highG = 0; const F = FLIGHT, wantB = input.boost && !this.boostLock && !end; if (wantB) { if (!this.D.free) this.boost -= dt * .2 / this.M.burner; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; } } else { this.boost = Math.min(1, this.boost + dt * .15 * this.M.burner); if (this.boost > .25) this.boostLock = false; }
     this.boosting = damp(this.boosting, wantB && this.boost > 0 ? 1 : 0, 5, dt); this.braking = damp(this.braking, input.brake && !this.stalled && !end ? 1 : 0, 6, dt);
     return (F.cruise + this.boosting * (F.burner - F.cruise)) * this.J.speed * (1 - this.braking) + F.brake * this.braking;
   }
   // Real flight: stick rolls and pitches the aircraft; speed trades with height; too slow and it stalls.
   fly(dt) {
-    const p = this.p, F = FLIGHT, end = this.result === 'win', want = this.throttle(dt, end), J = this.J;
+    const p = this.p, F = FLIGHT, end = this.result === 'win', gas = settings.speed === 'throttle', want = gas ? 0 : this.throttle(dt, end), J = this.J;
     p.sx = damp(p.sx, end ? 0 : input.x, 9, dt); p.sy = damp(p.sy, end ? 0 : input.y, 8, dt);
     const eff = clamp((p.speed - 42) / 78, .12, 1) * (this.stalled ? .3 : 1) * clamp(1.28 - p.speed / 700, .7, 1);
-    const pull = p.sy * (p.sy > 0 ? F.pitch * (1 + this.braking * .38) : F.push) * J.turn * this.M.turn * eff;
+    const pull = p.sy * (p.sy > 0 ? F.pitch * (1 + (gas ? this.highG * .5 : this.braking * .38)) : F.push) * J.turn * this.M.turn * eff;
     this.g = damp(this.g, 1 + pull * p.speed / 26, 6, dt);
     // light touch: banked wings turn the nose, and near level the wings settle
     let roll = -p.sx * Math.abs(p.sx) ** .25 * F.roll * Math.max(eff, .4); const bank = -p.roll;
@@ -146,9 +165,7 @@ export class Game {
     this.spin(FRONT, roll * dt); this.spin(RIGHT, pull * dt);
     if (Math.abs(p.pitch) < 1.2) p.q.premultiply(q1.setFromAxisAngle(Y, -Math.sin(bank) * .3 * eff * Math.cos(p.pitch) * dt)); p.q.normalize(); this.derive();
     // energy
-    p.speed += (want - p.speed) * (want > p.speed ? .55 + this.boosting * .5 : .42 + this.braking * .9) * dt; p.speed -= p.fwd.y * F.gravity * dt; p.speed -= Math.abs(pull) * 15 * dt; p.speed = clamp(p.speed, 34, 390);
-    if (!this.stalled && p.speed < F.stall) { this.stalled = true; this.stallT = 0; this.call('stall'); } else if (this.stalled && p.speed > F.recover) this.stalled = false;
-    if (this.stalled) { this.stallT -= dt; if (this.stallT <= 0) { this.stallT = .5; play('stall'); } this.drop(1.0 * dt, -1); this.shake = Math.max(this.shake, .22); }
+    if (gas) p.speed = clamp(p.speed + this.thrust(dt, end, Math.min(1, Math.abs(pull))) * dt, 34, 390); else { p.speed += (want - p.speed) * (want > p.speed ? .55 + this.boosting * .5 : .42 + this.braking * .9) * dt; p.speed -= p.fwd.y * F.gravity * dt; p.speed -= Math.abs(pull) * 15 * dt; p.speed = clamp(p.speed, 34, 390); } this.stalling(dt);
     if (p.pos.y > F.ceiling) this.drop(clamp((p.pos.y - F.ceiling) / 200, 0, 1) * 1.2 * dt, -1);
     if (settings.help) this.avoid(dt); this.edge(dt);
     // the aircraft slides a little before it bites
@@ -159,8 +176,8 @@ export class Game {
   // One-thumb flying: sideways turns, up and down climbs and dives (hold it to loop), let go and the jet levels itself.
   // The control frame keeps its own horizon; the bank you see is added on top.
   flyStd(dt) {
-    const p = this.p, end = this.result === 'win', want = this.throttle(dt, end), turn = this.J.turn * this.M.turn; this.stalled = false;
-    p.sx = damp(p.sx, end ? 0 : input.x, 9, dt); p.sy = damp(p.sy, end ? .15 : input.y, 9, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), slow = 1 + this.braking * .4 - this.boosting * .16;
+    const p = this.p, end = this.result === 'win', gas = settings.speed === 'throttle', want = gas ? 0 : this.throttle(dt, end), turn = this.J.turn * this.M.turn * (this.stalled ? .35 : 1); if (!gas) this.stalled = false;
+    p.sx = damp(p.sx, end ? 0 : input.x, 9, dt); p.sy = damp(p.sy, end ? .15 : input.y, 9, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), slow = gas ? this.bite() : 1 + this.braking * .4 - this.boosting * .16;
     p.q.multiply(q1.setFromAxisAngle(FRONT, -p.bank)); const grab = settings.help ? this.grab || 0 : 0; let pitch = p.sy * (p.sy > 0 ? 1.12 : .95 * (1 - grab * .85)) * turn * slow, yaw = -p.sx * 1.08 * turn * slow * (p.sx * (this.veer || 0) > 0 ? 1 - grab * .7 : 1);
     // slight aim help: with the stick nearly still, the nose settles on the target
     const t = this.target; if (t && !end && load < .45 && t.ang < .2 && t.dist < 1000) { c.copy(t.pos).addScaledVector(t.vel, t.dist / 1000).sub(p.pos).normalize().applyQuaternion(q1.copy(p.q).invert()); const k = (1 - load / .45) * 1.5; yaw += clamp(-c.x * 3, -.35, .35) * k; pitch += clamp(c.y * 3, -.35, .35) * k; }
@@ -169,7 +186,7 @@ export class Game {
     if (Math.abs(p.sy) < .1 && Math.abs(p.sx) < .1 && p.fwd.y < 1 && !(t && t.ang < .2)) this.spin(RIGHT, -Math.asin(clamp(p.fwd.y, -1, 1)) * Math.min(1, dt * .55));
     this.derive(); if (settings.help && !end) this.avoid(dt); if (p.pos.y > FLIGHT.ceiling) this.drop(clamp((p.pos.y - FLIGHT.ceiling) / 200, 0, 1) * 1.3 * dt, -1); this.edge(dt);
     p.bank = damp(p.bank, clamp(-(p.sx + (this.veer || 0) * -.5) * 1.22, -1.4, 1.4), 6.5, dt); p.q.multiply(q1.setFromAxisAngle(FRONT, p.bank)).normalize(); this.derive();
-    p.speed += (want - p.speed) * (want > p.speed ? .75 + this.boosting * .6 : .6 + this.braking * 1.1) * dt; p.speed = clamp(p.speed - (p.fwd.y > 0 ? 1 - (this.grab || 0) : 1) * p.fwd.y * 26 * dt - load * 9 * dt, 88 + 62 * (settings.help ? this.grab || 0 : 0), 390); this.g = damp(this.g, 1 + load * p.speed / 26, 6, dt);
+    if (gas) { p.speed = clamp(p.speed + this.thrust(dt, end, load) * dt, (this.D.free ? 88 : 60) + 90 * (settings.help ? this.grab || 0 : 0), 390); this.stalling(dt); } else { p.speed += (want - p.speed) * (want > p.speed ? .75 + this.boosting * .6 : .6 + this.braking * 1.1) * dt; p.speed = clamp(p.speed - (p.fwd.y > 0 ? 1 - (this.grab || 0) : 1) * p.fwd.y * 26 * dt - load * 9 * dt, 88 + 62 * (settings.help ? this.grab || 0 : 0), 390); } this.g = damp(this.g, 1 + load * p.speed / 26 * (1 + this.highG * .3), 6, dt);
     b.copy(p.fwd).multiplyScalar(p.speed); p.vel.lerp(b, 1 - Math.exp(-6 * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(false); this.poseJet(dt, load * .95);
   }
   // Collision help: looks along several paths ahead, climbs over what it can and turns towards the open side of what it cannot.
@@ -213,12 +230,12 @@ export class Game {
   // Orders the nearest-to-the-nose enemy first, mission targets a little ahead of the rest.
   rank(d) { return d.ang * 760 + d.dist * .42 - (d.must ? 170 : 0) + (d.dist > 2600 ? 900 : 0); }
   choose(skip) { let best = null, bs = 1e9; for (const d of this.drones) { if (d === skip || d.type === 'turret' && this.drones.some((x) => x.must && x.T.part && x.dist < 1500)) continue; const s = this.rank(d); if (s < bs) { bs = s; best = d; } } return best; }
-  aim(t, by) { this.target = t; this.lock = 0; this.locked = false; this.tk = 0; if (by) { this.pickT = 7; play('tap'); } }
+  aim(t, by) { this.target = t; this.lock = 0; this.locked = false; this.tk = this.aimT = 0; if (by) { this.pickT = 7; play('tap'); } }
   weapons(dt) {
     const p = this.p, W = this.W, M = this.M; this.flareT = Math.max(0, this.flareT - dt); if (this.dead || this.result) { this.target = null; this.beamT = 0; this.beam.visible = false; this.salvo = null; this.locked = false; this.lock = 0; input.missile = input.special = input.next = false; return; }
     for (const d of this.drones) { b.subVectors(d.pos, p.pos); d.dist = b.length(); d.ang = Math.acos(clamp(b.dot(p.fwd) / d.dist, -1, 1)); }
     // target: stays until it is destroyed, you switch, or you clearly line up on another one
-    this.pickT -= dt; let t = this.target; if (t && (t.gone || !this.drones.includes(t))) t = null; if (!t) { t = this.choose(); if (t !== this.target) this.aim(t); }
+    this.aimT += dt; this.pickT -= dt; let t = this.target; if (t && (t.gone || !this.drones.includes(t))) t = null; if (!t) { t = this.choose(); if (t !== this.target) this.aim(t); }
     if (input.next) { input.next = false; const l = [...this.drones].filter((d) => d !== t).sort((x, y) => (x.seen > this.t - 5) - (y.seen > this.t - 5) || this.rank(x) - this.rank(y)); if (l[0]) { if (t) t.seen = this.t; this.aim(t = l[0], true); } }
     if (t && this.pickT < 0 && t.ang > .5) { const o = this.choose(t); this.swapT = o && o.ang < .3 && o.dist < this.range() ? this.swapT + dt : 0; if (this.swapT > .7) { this.swapT = 0; this.aim(t = o); } } else this.swapT = 0;
     // lock: hold the target inside the missile's view and range

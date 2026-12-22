@@ -1,6 +1,6 @@
 // Left half of the screen is a floating stick; the right side has the missile, special, target and throttle. Keyboard works too.
-export const input = { x: 0, y: 0, fire: false, boost: false, brake: false, missile: false, special: false, next: false, watch: false, active: false };
-export const settings = Object.assign({ pull: true, expert: false, autogun: true, help: true, sens: 1, cockpit: false, level: 'normal', sound: true, music: true, voice: true, buzz: true }, JSON.parse(localStorage.getItem('sky-ace-settings') || '{}'));
+export const input = { x: 0, y: 0, fire: false, boost: false, brake: false, missile: false, special: false, next: false, watch: false, active: false, thr: 1, brk: 1, hard: false };   // thr and brk: how far the throttle is pushed; hard: braking all the way, which on a phone also asks for a High-G turn
+export const settings = Object.assign({ pull: true, expert: false, autogun: true, help: true, sens: 1, cockpit: false, level: 'normal', speed: 'throttle', sound: true, music: true, voice: true, buzz: true }, JSON.parse(localStorage.getItem('sky-ace-settings') || '{}'));
 export const saveSettings = () => localStorage.setItem('sky-ace-settings', JSON.stringify(settings));
 export const haptic = { fn: null }, stick = { x: 0, y: 0 };   // filled in by the controller
 export const buzz = (p) => { if (settings.buzz) { navigator.vibrate?.(p); haptic.fn?.(p); } };
@@ -25,9 +25,9 @@ export function initInput(els) {
   };
   hold(fire, 'fire');
   // one throttle: top half boosts, bottom half brakes, slide between them
-  let th = null; const set = (e) => { const r = thr.getBoundingClientRect(), up = e.clientY < r.top + r.height / 2; input.boost = up; input.brake = !up; thr.classList.toggle('up', up); thr.classList.toggle('dn', !up); };
+  let th = null; const set = (e) => { const r = thr.getBoundingClientRect(), v = 1 - (e.clientY - r.top) / r.height * 2, up = v > 0, k = Math.max(.25, Math.min(1, Math.abs(v) * 1.5)); input.boost = up; input.brake = !up; input.thr = up ? k : 1; input.brk = up ? 1 : k; input.hard = v < -.72; thr.classList.toggle('up', up); thr.classList.toggle('dn', !up); };
   thr.addEventListener('pointerdown', (e) => { e.preventDefault(); th = e.pointerId; thr.setPointerCapture(th); set(e); }); thr.addEventListener('pointermove', (e) => { if (e.pointerId === th) set(e); });
-  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) thr.addEventListener(n, (e) => { if (e.pointerId !== th) return; th = null; input.boost = input.brake = false; thr.classList.remove('up', 'dn'); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) thr.addEventListener(n, (e) => { if (e.pointerId !== th) return; th = null; input.boost = input.brake = input.hard = false; input.thr = input.brk = 1; thr.classList.remove('up', 'dn'); });
   // tap for the next target, hold to look at the one you have
   let tm = 0; target.addEventListener('pointerdown', (e) => { e.preventDefault(); target.setPointerCapture(e.pointerId); target.classList.add('down'); clearTimeout(tm); tm = setTimeout(() => { tm = 0; input.watch = true; }, 230); });
   const toff = (e) => { target.classList.remove('down'); if (tm && e.type === 'pointerup') input.next = true; clearTimeout(tm); tm = 0; input.watch = false; }; target.addEventListener('pointerup', toff); target.addEventListener('pointercancel', toff);
@@ -38,7 +38,7 @@ export function initInput(els) {
   addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyF') input.watch = false; if (e.code === 'Space') input.fire = false; if (e.code.startsWith('Shift')) input.boost = false; if (e.code === 'KeyQ' || e.code === 'ControlLeft') input.brake = false; });
   addEventListener('blur', releaseAll); addEventListener('contextmenu', (e) => e.preventDefault());
 }
-export function releaseAll() { keys.clear(); input.fire = input.boost = input.brake = input.missile = input.special = input.next = input.watch = false; }
+export function releaseAll() { keys.clear(); input.fire = input.boost = input.brake = input.missile = input.special = input.next = input.watch = input.hard = false; input.thr = input.brk = 1; }
 const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.35);
 export function readInput() {
   const k = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);

@@ -8,21 +8,23 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37, F-35A and F-22A, eleven special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
 - **Paint shop**: every jet can wear its own colours: fourteen ready-made schemes, eleven camouflage patterns, any colour on five parts, and a matt, satin or metal finish. Free, live on the jet, and kept for each jet.
 - **Cockpits**: every jet has its own, laid out after the real one, with working dials, radar and stores displays (the F-35 has one screen across the whole panel and no head-up display), and a stick and throttle that move with you.
-- **Difficulty**: Cadet, Fighter pilot (the standard) or Ace, in Settings. It counts in the campaign and the Long War.
+- **Free Play**: a relaxed mode switched on and off from the main menu: everything unlocked, weapons that never run out, no clock, and nothing can bring you down. It has its own save, so your progress stays as it was.
+- **Difficulty**: Cadet, Fighter pilot (the standard) or Ace, on every briefing, on the Long War page and in Settings. It counts in the campaign and the Long War.
 
 ## Controls
 
 - **Left thumb**: drag to turn, climb and dive. Let go and the jet levels itself. Collision help steers you off cliffs and buildings.
-- **Right thumb**: missile (launch when the seeker turns red), special weapon, target (tap for the next one, hold to look at it), and a throttle: top half boosts, bottom half brakes. Guns fire by themselves.
+- **Right thumb**: missile (launch when the yellow brackets around your target turn red), special weapon, target (tap for the next one, hold to look at it), and a throttle: the further up, the more power; down brakes. Guns fire by themselves.
+- **Speed**: hold the throttle to gain or lose speed; let go and the jet carries it, easing back to cruise slowly. Climbs and hard turns cost speed, dives give it back, and too slow is a stall. Power and brakes together in a turn (on a phone, brakes all the way down) pull a High-G turn. **Boost meter** in Settings brings back the older speed control.
 - **Eye button**: switch between the cockpit and the view from behind.
 - **Squadron button**: attack my target, pick your own targets, cover me, form up on me.
-- **Controller**: left stick steers, R2 and L2 boost and brake, B missile, X special, Y target, A guns, D-pad squadron orders, right stick looks around, and clicking it switches to the cockpit.
+- **Controller**: left stick steers, R2 and L2 speed up and slow down, B missile, X special, Y target, A guns, D-pad squadron orders, right stick looks around, and clicking it switches to the cockpit. **Change controls** in Settings puts any action on any button, two buttons each, and can swap the sticks.
 - Settings has **Expert flight** (roll, pull, stall), and switches for automatic guns and collision help.
 - Keyboard: arrows or WASD, Space guns, E missile, R special, T next target, F look at it, V cockpit, Shift boost, Q brake, 1 to 4 orders, P pause.
 
 ## Steam Deck
 
-Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). It also has **Free Play**, switched on and off from the main menu: everything unlocked, weapons and boost that never run out, no clock, and nothing can bring you down. It has its own save, so your progress stays as it was. To publish a new one, change the version in `deck/package.json` and push to `main`.
+Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). To publish a new one, change the version in `deck/package.json` and push to `main`.
 
 On opening, the Deck game puts its own pictures (`deck/art/`) into the Steam library (`deck/art.cjs`; check with `node --test deck/art.test.mjs`).
 
@@ -33,7 +35,7 @@ npm install
 npm run dev
 ```
 
-`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target. `node scripts/paint.mjs` tries the paint shop and Free Play.
+`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target. `node scripts/paint.mjs` tries the paint shop and Free Play, `node scripts/controls.mjs` the controller layout and the throttle, `node scripts/speed.mjs` how the jet gains and loses speed, and `node scripts/target.mjs` takes pictures of the target markers.
 
 Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are recorded with Eleven v4, following the acting notes in `tools/direction.txt`. After changing a radio line, record it as `KEY.mp3` and run `node tools/lines.mjs | python tools/voices.py RECORDINGS_DIR` with the recordings of every line.
 

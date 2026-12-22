@@ -27,7 +27,7 @@ export const WEAPONS = {
 };
 // How hard the enemy fights. react = seconds between enemy choices, hunt = how many come for you at once, evade = how often they shake off a missile, foes = enemy missiles in the air at once.
 export const LEVELS = {
-  // Free Play, on the Steam Deck: weapons and boost never run out, there is no clock, and nothing can bring you down.
+  // Free Play: weapons and boost never run out, there is no clock, and nothing can bring you down.
   free: { name: 'Free Play', about: 'Endless weapons, no clock, and nothing can bring you down.', free: true, hp: .5, hurt: .12, fire: .5, aim: .55, hunt: -1, evade: 0, foes: 1, seek: .75, extra: 0, wing: 1.2, heal: 6, lock: .35, time: 1, pay: 1 },
   easy: { name: 'Cadet', about: 'A gentle flight.', hp: 1, hurt: 1, fire: 1, aim: 1, hunt: 0, evade: 0, foes: 1, seek: 1.12, extra: 0, wing: 1, heal: 1, lock: 1, time: 1, pay: .8 },
   normal: { name: 'Fighter pilot', about: 'They dodge, hunt in packs and hit hard.', hp: 1.2, hurt: 1.2, fire: 1.2, aim: 1.4, hunt: 1, evade: .28, foes: 2, seek: 1.24, extra: 1, wing: .55, heal: .6, lock: 1.3, time: 1, pay: 1 },
@@ -58,7 +58,7 @@ export const BOONS = {
   plate: { name: 'Extra plating', about: '25% more hull, and repairs it now.', max: 3 },
   medic: { name: 'Field repairs', about: 'Each kill repairs 4% of your hull.', max: 3 },
   flares: { name: 'Auto flares', about: 'Throws off one enemy missile every 18 seconds.', max: 2 },
-  burner: { name: 'Big burner', about: 'Boost lasts longer and refills faster.', max: 2 },
+  burner: { name: 'Big burner', about: 'The jet speeds up harder, and the boost meter lasts longer.', max: 2 },
   agile: { name: 'Thrust vectoring', about: 'Turn 15% tighter.', max: 2 },
   special: { name: 'Extra pylons', about: 'Carry 50% more special missiles, refilled now.', max: 2 },
   salvo: { name: 'Wide salvo', about: 'Special missiles hit two more targets.', max: 1, rare: true },

@@ -23,12 +23,16 @@ Choose **Free Play** on the main menu for relaxed flying: every jet, weapon, mis
 |---|---|
 | Left stick | Turn, climb and dive |
 | Right stick | Look around |
-| R2, L2 | Boost, brake |
-| B or R1 | Missile, when the seeker turns red |
+| R2, L2 | Speed up, slow down. Half a trigger is half the power. Hold both in a turn for a High-G turn |
+| B or R1 | Missile, when the yellow brackets turn red |
 | X or L1 | Special missile |
 | Y | Next target. Hold it to look at your target |
 | A | Guns (they also fire by themselves) |
 | D-pad | Squadron: up attack my target, left free fire, right cover me, down form up |
 | Start | Pause |
+
+To change any of this, open **Settings** or the pause menu and choose **Change controls**. Every action can have two buttons, the sticks can be swapped, and **Reset to default** puts everything back. The back buttons (L4, L5, R4, R5) are set in Steam: open the game's controller settings there and let them copy any button.
+
+To get the older speed control back, choose **Boost meter** in Settings.
 
 In the hangar, Y opens the paint shop for the jet you are looking at. There, the right stick turns the jet and X paints a surprise.
