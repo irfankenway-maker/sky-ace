@@ -33,6 +33,7 @@ const TYPES = {
   turret:   { hp: 90,  r: 16, part: true, score: 250, name: 'Turret', gun: [290, 3, 3] },
   core:     { hp: 620, r: 30, part: true, must: true, score: 5000, name: 'Core' },
 };
+const SIT = .035;   // how high the pilot sits above the drawn eye point: the view is mostly glass, with the top of the panel at the bottom
 const SLOTS = [[-38, -14], [38, -14], [-74, -34]];
 
 export class Game {
@@ -435,10 +436,10 @@ export class Game {
   // From the pilot's seat. The head leans with the load, the right stick looks around, and holding "target" turns to the target.
   seat(dt, snap) {
     const p = this.p, cam = this.cam, lk = this.lk ||= { x: 0, y: 0 }, H = this.head; lk.x = damp(lk.x, pad.look.x, 8, dt); lk.y = damp(lk.y, pad.look.y, 8, dt); this.view = 0; this.watch = damp(this.watch || 0, input.watch && this.target && !this.result ? 1 : 0, 9, dt);
-    let yaw = -lk.x * 2.5, pit = -.15 - lk.y * .75 + this.braking * -.02; if (this.watch > .01 && this.target) { n.subVectors(this.target.pos, p.pos).applyQuaternion(q1.copy(p.q).invert()).normalize(); yaw += (clamp(Math.atan2(-n.x, -n.z), -2.7, 2.7) - yaw) * this.watch; pit += (clamp(Math.asin(clamp(n.y, -1, 1)), -.5, 1.35) - pit) * this.watch; }
-    H.x = damp(H.x, clamp(-p.sx * .035, -.05, .05) - Math.sin(yaw) * .15, 5, dt); H.y = damp(H.y, clamp((this.g - 1) * -.005, -.035, .02), 5, dt); H.z = damp(H.z, this.boosting * .035 - this.braking * .05, 5, dt); if (snap) H.set(0, 0, 0);
+    let yaw = -lk.x * 2.5, pit = .085 - lk.y * .85 + this.braking * -.02; if (this.watch > .01 && this.target) { n.subVectors(this.target.pos, p.pos).applyQuaternion(q1.copy(p.q).invert()).normalize(); yaw += (clamp(Math.atan2(-n.x, -n.z), -2.7, 2.7) - yaw) * this.watch; pit += (clamp(Math.asin(clamp(n.y, -1, 1)), -.5, 1.35) - pit) * this.watch; }
+    H.x = damp(H.x, clamp(-p.sx * .035, -.05, .05) - Math.sin(yaw) * .15, 5, dt); H.y = damp(H.y, SIT + clamp((this.g - 1) * -.005, -.025, .02), 5, dt); H.z = damp(H.z, this.boosting * .035 - this.braking * .05, 5, dt); if (snap) H.set(0, SIT, 0);
     up.set(0, 1, 0).applyQuaternion(p.q); cam.up.copy(up); cam.position.copy(this.eye).add(H).applyQuaternion(p.q).add(p.pos); cam.quaternion.copy(p.q).multiply(q1.setFromEuler(eu.set(pit, yaw, 0, 'YXZ'))); this.camPos.copy(cam.position); this.cq.copy(p.q);
-    const f = 64 + this.boosting * 7 - this.braking * 3; if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6, dt); cam.updateProjectionMatrix(); } if (this.boosting > .5) this.shake = Math.max(this.shake, .11); this.jolt(cam);
+    const f = 66 + this.boosting * 7 - this.braking * 3; if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6, dt); cam.updateProjectionMatrix(); } if (this.boosting > .5) this.shake = Math.max(this.shake, .11); this.jolt(cam);
   }
   jolt(cam) { const s = this.shake * this.shake; if (s > .001) { cam.rotateX(Math.sin(this.t * 71) * s * .05); cam.rotateY(Math.sin(this.t * 57 + 2) * s * .05); cam.rotateZ(Math.sin(this.t * 49 + 4) * s * .06); } }
 }

@@ -121,16 +121,16 @@ function build(kind) {
     for (let i = 0; i < 4; i++) P.push(box(s * (W - .006), sy - .07, -.5 + i * .16, .01, .06, .1, i % 2 ? '#2f333b' : '#8f969f'), box(s * (W - .014), sy - .07, -.5 + i * .16, .008, .012, .05, i === 1 ? '#f2c230' : INK));
   }
   P.push(box(0, -1, -.1, 1.1, .05, 1.8, '#1c1e24'), quadG([[-W, -.6, -.72], [W, -.6, -.72], [W, -1, -.95], [-W, -1, -.95]], '#17191e'));
-  // seat and headrest, seen when looking back
-  P.push(box(0, -.32, .3, .42, .8, .1, '#4a4f3e', .3), box(0, .02, .44, .2, .17, .09, '#2f3239', .2), box(-.115, .0, .45, .025, .28, .06, '#6b707a', .2), box(.115, .0, .45, .025, .28, .06, '#6b707a', .2), box(0, .13, .47, .22, .04, .08, '#23262d'), box(-.05, .125, .425, .05, .02, .01, '#f2c230'), box(.05, .125, .425, .05, .02, .01, '#f2c230'));
+  // seat and headrest, low enough to look back over
+  P.push(box(0, -.48, .34, .4, .8, .1, '#4a4f3e', .3), box(0, -.09, .5, .18, .12, .09, '#2f3239', .2), box(-.105, -.12, .51, .02, .22, .06, '#6b707a', .2), box(.105, -.12, .51, .02, .22, .06, '#6b707a', .2), box(0, -.02, .53, .2, .03, .06, '#23262d'), box(-.05, -.025, .495, .05, .016, .01, '#f2c230'), box(.05, -.025, .495, .05, .016, .01, '#f2c230'));
   // legs in a flight suit
   for (const s of [-1, 1]) P.push(sleeve([s * .1, -.72, .1], [s * .13, -.6, -.4], .085, .07, '#5a614a'), sleeve([s * .13, -.6, -.4], [s * .11, -.95, -.6], .065, .05, '#4f5541'), box(s * .12, -.55, -.3, .1, .012, .14, '#e9e4d2', -.22));
 
   // ---- canopy frame. An arch in front of the pilot with mirrors, or a clean bubble
   const FR = '#3a3e47'; if (K.bow) {
-    const k = .032 * K.bow, a = [[W + .015, sy, -.62], [W * .99, -.02, -.57], [W * .8, .2, -.5], [W * .42, .33, -.44], [0, .37, -.42]]; for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) P.push(beam([s * a[i][0], ...a[i].slice(1)], [s * a[i + 1][0], ...a[i + 1].slice(1)], k, k * 1.25, FR)); if (!K.plain) P.push(box(s * W * .66, .235, -.45, .085, .05, .015, '#23262d', .2, s * -.35, s * -.5), box(s * W * .66, .234, -.441, .073, .038, .004, '#a9c4de', .2, s * -.35, s * -.5), box(s * (W * .99 - .012), -.02, -.545, .016, .07, .03, '#d8dbe0')); } if (!K.plain) P.push(box(0, .335, -.4, .12, .04, .015, '#23262d', .3), box(0, .334, -.391, .106, .03, .004, '#a9c4de', .3));
+    const k = .018 * K.bow, a = [[W + .02, sy, -.62], [W * 1.12, .03, -.6], [W * 1.02, .3, -.56], [W * .58, .47, -.5], [0, .53, -.48]]; for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) P.push(beam([s * a[i][0], ...a[i].slice(1)], [s * a[i + 1][0], ...a[i + 1].slice(1)], k, k * 1.25, FR)); if (!K.plain) P.push(box(s * W * .86, .345, -.52, .06, .036, .012, '#23262d', .2, s * -.35, s * -.5), box(s * W * .86, .344, -.511, .052, .028, .004, '#a9c4de', .2, s * -.35, s * -.5), box(s * (W * 1.12 - .01), .03, -.58, .012, .05, .022, '#d8dbe0')); } if (!K.plain) P.push(box(0, .49, -.46, .12, .04, .015, '#23262d', .3), box(0, .489, -.451, .106, .03, .004, '#a9c4de', .3));
   } else for (const s of [-1, 1]) P.push(beam([s * (W + .02), sy, .5], [s * W * .7, .3, .56], .04, .04, FR), beam([s * W * .7, .3, .56], [0, .42, .58], .04, .04, FR));
-  if (K.posts) for (const s of [-1, 1]) P.push(beam([s * .26, -.21, -1.05], [s * .2, .3, -.47], .02, .03, FR));
+  if (K.posts) for (const s of [-1, 1]) P.push(beam([s * .26, -.21, -1.05], [s * .27, .5, -.49], .01, .02, FR));
   // the glass itself only shows as moving glints of light
   const shell = [], R = (z, w, h) => Array.from({ length: 9 }, (_, i) => { const a = Math.PI * i / 8; return [Math.cos(a) * w, sy + .02 + Math.sin(a) * h, z]; }), S = [R(-1.5, .12, .06), R(-1.05, W * .82, .36), R(-.5, W * 1.08, .66), R(.2, W * 1.1, .74), R(.9, W * .8, .5)]; for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) shell.push(quadG([S[i][j], S[i][j + 1], S[i + 1][j + 1], S[i + 1][j]], '#ffffff'));
   const canopy = new THREE.Mesh(mergeGeometries(shell), new THREE.MeshPhongMaterial({ color: K.gold ? '#2a1a06' : '#05070a', specular: K.gold ? '#c08a40' : '#8a94a2', shininess: 26, flatShading: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); canopy.renderOrder = 5;

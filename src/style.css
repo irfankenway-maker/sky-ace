@@ -66,7 +66,7 @@ canvas,#cloud,#hurt{position:fixed;inset:0;width:100%;height:100%}
 #coach .f{right:calc(var(--sr) + 214px);bottom:calc(var(--sb) + 18px);width:190px;text-align:right}
 #coach .b{right:calc(var(--sr) + 92px);bottom:calc(var(--sb) + 206px);width:170px;text-align:right}
 
-.seat #say{top:25%;font-size:24px}.seat #say.kill{font-size:22px}
+.seat #say{top:25%;font-size:24px}.seat #alarm:not(.soft){top:70%}.seat #say.kill{font-size:22px}
 
 /* screens */
 .screen{position:fixed;inset:0;padding:var(--st) calc(var(--sr) + 14px) calc(var(--sb) + 6px) calc(var(--sl) + 14px)}

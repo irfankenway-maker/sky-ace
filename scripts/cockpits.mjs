@@ -9,6 +9,6 @@ await Promise.all([0, 1, 2, 3].map(async () => {
   while (j < jets.length) {
     const k = jets[j++]; await p.evaluate(([k, m]) => { sa.save.flown = true; sa.save.jet = k; sa.settings.cockpit = true; return sa.fly(m - 1); }, [k, m]);
     const info = await p.evaluate((look) => { for (let i = 0; i < 330; i++) { bot(1); if (look) sa.input.x = sa.input.y = 0; if (look && i > 250) { sa.pad.look.x = [0, -.55, -1, 0][look]; sa.pad.look.y = [0, .1, .1, .8][look]; } sa.tick(1 / 60); } sa.renderer.info.autoReset = false; sa.renderer.info.reset(); sa.render(); const r = { calls: sa.renderer.info.render.calls, tris: sa.renderer.info.render.triangles }; sa.pad.look.x = sa.pad.look.y = 0; return r; }, look);
-    await p.waitForTimeout(1100); await p.screenshot({ path: `shots/seat_${k}${look || ''}${deck ? 'd' : ''}.png` }); console.log(k, JSON.stringify(info));
+    await p.waitForFunction(() => document.getElementById('boot').className === 'off'); await p.waitForTimeout(1100); await p.screenshot({ path: `shots/seat_${k}${look || ''}${deck ? 'd' : ''}.png` }); console.log(k, JSON.stringify(info));
   }
 })); await b.close();
