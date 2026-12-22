@@ -1,0 +1,14 @@
+// Is every jet worth flying? The same autopilot flies the same missions in each one. Usage: node scripts/jets.mjs [runs] [jets] [missions] [skill]. LEVEL and SPEED as in fly.mjs
+import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const runs = +process.argv[2] || 4, jets = (process.argv[3] || 'f16,f18,a10,f14,f15,su35,su37,f35,f22').split(','), ms = (process.argv[4] || '1,2,3,4,5,6,7,8').split(',').map(Number), skill = +(process.argv[5] || .8), errs = [], url = process.env.URL || 'http://localhost:4173';
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), jobs = ms.flatMap((m) => jets.map((j) => [m, j])), out = {}; let n = 0;
+await Promise.all([0, 1, 2, 3].map(async () => {
+  const p = await b.newPage({ viewport: { width: 320, height: 180 } }); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(url + '/?debug'); await p.waitForFunction(() => window.sa, null, { timeout: 60000 }); await p.addScriptTag({ path: 'scripts/bot.js' });
+  while (n < jobs.length) { const [m, j] = jobs[n++]; for (let i = 0; i < runs; i++) {
+    await p.evaluate(([m, j, l, s]) => { sa.save.jet = j; sa.save.weapon = 'amraam'; sa.settings.level = l; sa.settings.speed = s; return sa.fly(m - 1); }, [m, j, process.env.LEVEL || 'normal', process.env.SPEED || 'throttle']);
+    const r = await p.evaluate((skill) => { const g = sa.game, I = sa.input; let n = 0, stall = 0; Object.assign(I, { x: 0, y: 0, fire: false, boost: false, brake: false }); while (!(g.result && g.endT > .5) && n++ < 20000) { bot(skill); g.step(1 / 60); if (n % 4 === 0) sa.fx.update(1 / 15, sa.cam, g.bullets); stall += !!g.stalled; } const W = g.mission.waves.length; return { win: g.result === 'win', far: g.result === 'win' ? 1 : Math.min(.95, g.wave / W + (g.need ? 1 / W * .5 : 0)), t: g.timeMax - g.time, hull: g.hull / g.hullMax, kills: g.kills, stall: stall / 60 }; }, skill);
+    ((out[j] ||= {})[m] ||= []).push(r); } }
+})); await b.close();
+const av = (l, f) => l.reduce((a, x) => a + f(x), 0) / l.length; console.log('jet   wins   far  ' + ms.map((m) => `m${m}`.padStart(4)).join('') + '   kills  time  hull left');
+for (const j of jets) { const all = ms.flatMap((m) => out[j][m]), w = all.filter((r) => r.win); console.log(j.padEnd(5), `${Math.round(100 * w.length / all.length)}%`.padStart(4), `${Math.round(100 * av(all, (r) => r.far))}%`.padStart(5), ' ', ms.map((m) => `${Math.round(100 * av(out[j][m], (r) => +r.win))}`.padStart(4)).join(''), av(all, (r) => r.kills).toFixed(1).padStart(7), av(all, (r) => r.t).toFixed(0).padStart(5), w.length ? `${Math.round(100 * av(w, (r) => r.hull))}%`.padStart(6) : '', ' stall', av(all, (r) => r.stall).toFixed(1)); }
+console.log('errors:', errs.length ? [...new Set(errs)] : 'none');

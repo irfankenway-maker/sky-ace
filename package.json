@@ -1,6 +1,6 @@
 {
   "name": "sky-ace",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "description": "Low-poly jet combat for your phone",
   "scripts": {
     "dev": "vite",

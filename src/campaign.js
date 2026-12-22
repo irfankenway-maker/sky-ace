@@ -1,16 +1,21 @@
 // The story: jets, weapons, maps, missions and every line spoken on the radio.
-// hull = damage it can take, msl = standard missiles carried, sp = special missiles carried, gun = gun damage.
+// Every jet is worth flying: each is best at something and pays for it somewhere else. Price buys variety, not power. scripts/jets.mjs checks that they stay level.
+// hull = damage it can take, msl = standard missiles carried, sp = special missiles carried, gun = gun damage, rails = missiles ready at once.
+// These multiply the usual figure of 1: push = how hard it speeds up, bleed = speed lost in turns, climb = speed lost going up, slow = how well it turns and hangs on at low speed, gee = strength of a High-G turn,
+// cruise = speed with the throttle left alone, lock = how fast it locks, wide = how far off the nose, range = from how far, extra = more targets for special missiles, air and ground = missile damage to each, size = how easy it is to hit, stealth = how often enemies fire at it.
+const STOCK = { push: 1, bleed: 1, climb: 1, slow: 1, gee: 1, cruise: 1, lock: 1, wide: 1, range: 1, extra: 0, air: 1, ground: 1, size: 1, stealth: 1, rails: 2 };
 export const JETS = {
-  f16: { name: 'F-16C', nick: 'Fighting Falcon', cost: 0, about: 'Light, quick and honest at everything.', speed: 1, turn: 1, hull: 100, msl: 40, sp: 6, gun: 1 },
-  f18: { name: 'F/A-18E', nick: 'Super Hornet', cost: 1400, about: 'Turns tightly and carries plenty.', speed: .97, turn: 1.12, hull: 110, msl: 46, sp: 8, gun: 1.05 },
-  a10: { name: 'A-10C', nick: 'Thunderbolt', cost: 2200, about: 'Slow, very hard to kill, and its gun eats tanks.', speed: .84, turn: .94, hull: 190, msl: 44, sp: 12, gun: 2.2 },
-  f14: { name: 'F-14D', nick: 'Tomcat', cost: 3000, about: 'Wings sweep back with speed. Built to chase.', speed: 1.12, turn: 1, hull: 120, msl: 48, sp: 10, gun: 1.1 },
-  f15: { name: 'F-15C', nick: 'Eagle', cost: 3800, about: 'Built only to win dogfights. Quick, tough and full of missiles.', speed: 1.15, turn: 1.08, hull: 128, msl: 56, sp: 10, gun: 1.2 },
-  su35: { name: 'Su-35S', nick: 'Flanker', cost: 4600, about: 'Strong engines and a very tight turn.', speed: 1.06, turn: 1.24, hull: 115, msl: 48, sp: 9, gun: 1.2 },
-  su37: { name: 'Su-37', nick: 'Terminator', cost: 6000, about: 'Canards and swivelling nozzles. Nothing turns tighter.', speed: 1.08, turn: 1.36, hull: 118, msl: 50, sp: 10, gun: 1.2 },
-  f35: { name: 'F-35A', nick: 'Lightning II', cost: 6800, about: 'Hard to see and hard to lock on to, with room for plenty of special weapons.', speed: 1.02, turn: 1.1, hull: 130, msl: 48, sp: 14, gun: 1.3, stealth: .5 },
-  f22: { name: 'F-22A', nick: 'Raptor', cost: 7500, about: 'Fast, agile, and enemies struggle to lock on to it.', speed: 1.18, turn: 1.2, hull: 135, msl: 54, sp: 12, gun: 1.25, stealth: .6 },
+  f16: { name: 'F-16C', nick: 'Fighting Falcon', cost: 0, about: 'The dogfighter. Light, eager, and still fast after the hardest turn.', pros: ['Keeps its speed in hard turns', 'Picks up speed the quickest', 'Small and hard to hit'], cons: ['Light hull', 'Few special weapons'], speed: 1.04, turn: 1.16, hull: 95, msl: 42, sp: 6, gun: 1.1, push: 1.35, bleed: .5, lock: 1.2, size: .7 },
+  f18: { name: 'F/A-18E', nick: 'Super Hornet', cost: 1400, about: 'Slow down and it outturns almost anything.', pros: ['Turns very tightly at low speed', 'Hard to stall', 'Locks on well off the nose'], cons: ['Low top speed', 'Slow to pick up speed'], speed: .94, turn: 1.12, hull: 128, msl: 46, sp: 10, gun: 1.05, push: .8, slow: 2.4, wide: 1.35 },
+  a10: { name: 'A-10C', nick: 'Thunderbolt', cost: 2200, about: 'A flying gun with armour around the pilot.', pros: ['The strongest hull', 'Huge gun', 'Hits ground targets harder'], cons: ['The slowest jet', 'Has to get close to lock on'], speed: .82, turn: .92, hull: 150, msl: 40, sp: 14, gun: 1.55, push: .85, ground: 1.35, range: .8 },
+  f14: { name: 'F-14D', nick: 'Tomcat', cost: 3000, about: 'Strikes first, from across the map, and at speed.', pros: ['Locks on from the furthest away', 'Special missiles take one more target', 'High top speed'], cons: ['Loses speed in hard turns', 'Big and easy to hit'], speed: 1.16, turn: .98, hull: 132, msl: 46, sp: 10, gun: 1, push: 1.1, bleed: 1.3, range: 1.4, extra: 1, size: 1.2 },
+  f15: { name: 'F-15C', nick: 'Eagle', cost: 3800, about: 'Built only to beat other aircraft.', pros: ['The fastest jet, even climbing', 'Missiles hit aircraft harder', 'Carries the most missiles'], cons: ['Weak against ground targets', 'Enemies spot it early'], speed: 1.2, turn: 1.06, hull: 128, msl: 60, sp: 8, gun: 1.2, push: 1.15, climb: .4, air: 1.3, ground: .8, stealth: 1.2 },
+  su35: { name: 'Su-35S', nick: 'Flanker', cost: 4600, about: 'Heavy on missiles, and tight enough to use them.', pros: ['Three missiles ready at once', 'Tight turns'], cons: ['Loses speed in hard turns', 'Enemies spot it early'], speed: 1.06, turn: 1.18, hull: 118, msl: 52, sp: 9, gun: 1.15, bleed: 1.35, rails: 3, stealth: 1.25 },
+  su37: { name: 'Su-37', nick: 'Terminator', cost: 6000, about: 'Canards and swivelling nozzles. It can point anywhere.', pros: ['Nothing turns tighter', 'Fierce High-G turns', 'Strong gun'], cons: ['Light hull', 'Loses speed in hard turns'], speed: 1.02, turn: 1.34, hull: 112, msl: 44, sp: 8, gun: 1.5, bleed: 1.2, gee: 1.6 },
+  f35: { name: 'F-35A', nick: 'Lightning II', cost: 6800, about: 'Sees everything and is hardly ever seen.', pros: ['Enemies rarely get a shot off', 'Locks on far to either side', 'Carries many special weapons'], cons: ['Few standard missiles', 'Not quick'], speed: .96, turn: 1.03, hull: 118, msl: 36, sp: 14, gun: .9, wide: 1.6, lock: 1.25, stealth: .5 },
+  f22: { name: 'F-22A', nick: 'Raptor', cost: 7500, about: 'Quiet, fast and agile, but it cannot stay long.', pros: ['Enemies rarely get a shot off', 'Cruises fast by itself', 'Agile at any speed'], cons: ['Few missiles of either kind', 'Costs the most'], speed: 1.14, turn: 1.2, hull: 120, msl: 34, sp: 5, gun: 1.15, cruise: 1.18, stealth: .6 },
 };
+for (const k in JETS) JETS[k] = { ...STOCK, ...JETS[k] };
 // Special weapons. n = targets at once, on = what they can hit, view = how far off the nose they can see (default .62), kind = how they fly (default: a missile).
 export const WEAPONS = {
   amraam: { name: 'AIM-120', nick: 'AMRAAM', cost: 0, about: 'Two missiles at two targets, from further away.', dmg: 90, n: 2, on: 'any', range: 1900, speed: 520, turn: 3.6, reload: 6, sp: 1 },
@@ -230,7 +235,7 @@ export function allLines() { const out = []; const add = (l) => l?.forEach((x) =
 // ---------------------------------------------------------------- save game
 // Free Play keeps its own save beside the pilot's, so nothing done in one ever touches the other.
 const store = globalThis.localStorage, KEYS = { pilot: 'sky-ace-save', free: 'sky-ace-free' }, MODE = 'sky-ace-mode';
-export const mode = { free: !!globalThis.navigator?.userAgent?.includes('Electron') && store?.getItem(MODE) === 'free' };
+export const mode = { free: store?.getItem(MODE) === 'free' };
 const OLD = { kestrel: 'f16', swift: 'f18', bastion: 'a10', nightjar: 'f22', dagger: 'amraam', swarm: 'phoenix', lance: 'maverick' }, up = (k) => OLD[k] || k;   // jets and missiles bought in version 2 become their nearest real aircraft
 function read() {
   let x = {}; try { x = JSON.parse(store?.getItem(mode.free ? KEYS.free : KEYS.pilot) || '{}'); } catch {}
