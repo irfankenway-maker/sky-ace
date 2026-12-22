@@ -1,10 +1,10 @@
 # Builds the Steam Deck download and flies it once on every change.
-# Publish a release with a tag such as v3.1.0 and the file and setup steps are added to it.
+# When the version in deck/package.json is new, it also publishes that version on the releases page.
 name: Steam Deck download
 on:
   push:
     branches: [main]
-    tags: ['v*']
+concurrency: deck
 permissions:
   contents: write
 jobs:
@@ -27,10 +27,10 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" sh -c "openbox & sleep 1; node scripts/download.mjs deck/out/SkyAce-SteamDeck.AppImage"
       - name: Let it update itself
         run: xvfb-run -a -s "-screen 0 1280x800x24" node scripts/update.mjs deck/out/SkyAce-SteamDeck.AppImage
-      - name: Publish
-        if: startsWith(github.ref, 'refs/tags/')
-        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
+      - name: Publish a new version
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "Sky Ace ${TAG#v}" --notes-file deck/NOTES.md
-          gh release edit "$TAG" --notes-file deck/NOTES.md
-          gh release upload "$TAG" deck/out/SkyAce-SteamDeck.AppImage deck/out/latest.json --clobber
+          V="v$(node -p "require('./deck/package.json').version")"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V is already out."; exit 0; fi
+          gh release create "$V" deck/out/SkyAce-SteamDeck.AppImage deck/out/latest.json --draft --target "$GITHUB_SHA" --title "Sky Ace ${V#v}" --notes-file deck/NOTES.md
+          gh release edit "$V" --draft=false --latest
