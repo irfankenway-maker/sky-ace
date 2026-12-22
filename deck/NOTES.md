@@ -9,7 +9,7 @@
 
 If the buttons do nothing, open the game's page, press the controller icon, and choose a **Gamepad** layout.
 
-To update, download the new file over the old one with the same name. Your progress is kept.
+The game updates itself. When it is online it downloads the newest version while you play and starts it the next time you open the game. The Steam shortcut and your progress stay as they are.
 
 ## Controls
 

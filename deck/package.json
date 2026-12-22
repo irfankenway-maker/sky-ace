@@ -2,13 +2,13 @@
   "name": "sky-ace-deck",
   "productName": "Sky Ace",
   "desktopName": "sky-ace.desktop",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Sky Ace for Steam Deck and Linux",
   "author": "Sky Ace",
   "main": "main.cjs",
   "private": true,
   "scripts": {
-    "build": "cd .. && npm run build && rm -rf deck/dist && cp -r dist deck/dist && cd deck && electron-builder --linux AppImage --x64 --publish never",
+    "build": "cd .. && npm run build && rm -rf deck/dist && cp -r dist deck/dist && cd deck && electron-builder --linux AppImage --x64 --publish never && node manifest.cjs",
     "start": "electron . --windowed"
   },
   "devDependencies": {
@@ -20,7 +20,7 @@
     "publish": null,
     "afterPack": "./after-pack.cjs",
     "electronLanguages": ["en-US"],
-    "files": ["main.cjs", "dist/**"],
+    "files": ["main.cjs", "update.cjs", "dist/**"],
     "toolsets": { "appimage": "1.0.3" },
     "directories": { "output": "out", "buildResources": "res" },
     "linux": {

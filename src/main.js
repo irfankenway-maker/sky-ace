@@ -227,6 +227,7 @@ const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'S
 function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, state === 'pause' && settingsOnly && k === 'B' ? 'Done' : t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Sky Ace in Steam.</span>' : ''; }
 initPad({ state: () => state, pause, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, changed: () => { paintLegend(); if (coach) paintCoach(); } });
 $('dpad').innerHTML = Object.entries(ORDER_KEYS).map(([k, id]) => `<b data-o="${id}" class="d${k}">${{ attack: 'Attack mine', split: 'Free fire', cover: 'Cover me', form: 'Form up' }[id]}</b>`).join('') + '<svg viewBox="0 0 60 60"><path d="M21 3h18v18h18v18H39v18H21V39H3V21h18z"/></svg>';
+addEventListener('deck-update', (e) => { $('fresh').textContent = `Version ${e.detail} is ready. It starts the next time you open Sky Ace.`; $('fresh').hidden = false; });
 if (desktop) { $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
 
 // ---------------------------------------------------------------- loop
