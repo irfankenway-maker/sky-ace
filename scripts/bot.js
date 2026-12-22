@@ -7,4 +7,5 @@ window.bot = (skill = 1) => {
   const go = aim.sub(p.pos).normalize(); let yaw = Math.atan2(-go.x, -go.z) - p.yaw; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); const pit = Math.asin(go.y) - p.pitch;
   const c = (v) => Math.max(-1, Math.min(1, v)); I.x = c(-yaw * 2.4 + (bot.ex || 0)); I.y = c(pit * 2.6 + (bot.ey || 0)); I.boost = boost; I.brake = brake; I.fire = false;
   if (g.locked && Math.random() < .02 + .06 * skill) I.missile = true; if (g.marks?.length >= Math.min(2, g.W.n) && Math.random() < .01 + .02 * skill) I.special = true;
+  if (t && ['rocket', 'laser'].includes(g.W.kind) && t.ang < .08 && t.dist < 800 && Math.random() < .03 + .05 * skill) I.special = true;
 };

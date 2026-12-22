@@ -13,7 +13,7 @@ export class Hud {
     const stroke = (col, lw) => { c.strokeStyle = INK; c.lineWidth = lw + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
     // gunsight
     const p = g.p; dirOf(p.yaw, p.pitch, v).multiplyScalar(420).add(p.pos); const s = this.proj(v.clone(), cam); this.sight = s;
-    if (!g.result) {
+    if (!g.result && !s.back) {
       c.beginPath(); c.arc(s.x, s.y, 15, 0, TAU); for (const [a, b] of [[1, 0], [-1, 0], [0, 1]]) { c.moveTo(s.x + a * 15, s.y + b * 15); c.lineTo(s.x + a * 24, s.y + b * 24); } stroke(LIGHT, 2);
       if (g.hitT > 0) { const r = 6 + 9 * (1 - g.hitT / .16); c.beginPath(); for (const a of [-1, 1]) for (const b of [-1, 1]) { c.moveTo(s.x + a * r, s.y + b * r); c.lineTo(s.x + a * (r + 7), s.y + b * (r + 7)); } stroke('#ffd08a', 3); }
       c.beginPath(); c.arc(s.x, s.y, 1.8, 0, TAU); c.fillStyle = LIGHT; c.fill();
@@ -35,7 +35,7 @@ export class Hud {
       } else if (tgt || d.must && d.dist < 1700 || d.dist < 600) this.edge(q, tgt ? GREEN : d.must ? FOE : '#ffb0a0', tgt ? 10 : d.must ? 7 : 5);
     }
     // the seeker slides from the gunsight to the target, then turns red
-    const T = g.target; if (T && g.lock > 0 && g.msl > 0) { const q = this.proj(T.pos, cam); if (!q.back) { const k = g.lock * g.lock * (3 - 2 * g.lock), x = s.x + (q.x - s.x) * k, y = s.y + (q.y - s.y) * k, R = g.locked ? 13 + Math.sin(t * 16) * 1.5 : 13; c.beginPath(); c.moveTo(x, y - R); c.lineTo(x + R, y); c.lineTo(x, y + R); c.lineTo(x - R, y); c.closePath(); stroke(g.locked ? FOE : GREEN, 2.6); if (g.locked) { c.font = F16; tag('Lock', x, y + Math.max(R, T.T.r * 400 / T.dist) + 30, FOE); } } }
+    const T = g.target; if (T && g.lock > 0 && g.msl > 0 && !s.back) { const q = this.proj(T.pos, cam); if (!q.back) { const k = g.lock * g.lock * (3 - 2 * g.lock), x = s.x + (q.x - s.x) * k, y = s.y + (q.y - s.y) * k, R = g.locked ? 13 + Math.sin(t * 16) * 1.5 : 13; c.beginPath(); c.moveTo(x, y - R); c.lineTo(x + R, y); c.lineTo(x, y + R); c.lineTo(x - R, y); c.closePath(); stroke(g.locked ? FOE : GREEN, 2.6); if (g.locked) { c.font = F16; tag('Lock', x, y + Math.max(R, T.T.r * 400 / T.dist) + 30, FOE); } } }
     if (g.marks?.length && g.sp > 0) for (const d of g.marks) { const q = this.proj(d.pos, cam); if (q.back) continue; c.beginPath(); c.arc(q.x, q.y, 5, 0, TAU); stroke('#ffd08a', 2); }
     c.font = F16; for (const f of g.allies) { const q = this.proj(f.pos, cam), D = f.pos.distanceTo(p.pos); if (q.back || g.coaching || D > 1300) continue; c.beginPath(); c.moveTo(q.x - 5, q.y - 17); c.lineTo(q.x + 5, q.y - 17); c.lineTo(q.x, q.y - 11); c.closePath(); stroke('#8fc1ff', 1.4); tag(f.name, q.x, q.y - 22, '#a9cdff'); }
     c.textAlign = 'center';
@@ -43,17 +43,12 @@ export class Hud {
     this.radar(g);
   }
   flight(g, cam, dirOf, s, stroke) {
-    const c = this.x, p = g.p, w = this.w;
+    const c = this.x, p = g.p;
     // horizon and climb bars: drawn from real directions, so they roll and slide with the world
     if (g.view < .3 && Math.abs(p.pitch) < 1.25) for (const deg of g.pro ? [-40, -20, 0, 20, 40] : [0]) {
-      const el = deg * Math.PI / 180; if (Math.abs(el - p.pitch) > .42) continue; const W = deg ? .075 : .2, gap = deg ? .035 : .075, pt = (o) => { dirOf(p.yaw + o, el, v).multiplyScalar(900).add(cam.position); return this.proj(v.clone(), cam); };
+      const el = deg * Math.PI / 180; if (Math.abs(el - p.pitch) > .42) continue; const W = deg ? .075 : g.inside ? .1 : .2, gap = deg ? .035 : g.inside ? .04 : .075, pt = (o) => { dirOf(p.yaw + o, el, v).multiplyScalar(900).add(cam.position); return this.proj(v.clone(), cam); };
       c.beginPath(); for (const k of [-1, 1]) { const A = pt(k * gap), B = pt(k * W); if (A.back || B.back) continue; c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); } c.globalAlpha = deg ? .45 : .7; stroke(LIGHT, deg ? 1.2 : 1.6); c.globalAlpha = 1;
     }
-    const cx = w / 2, y = this.h * .47, off = Math.min(150, w * .19); c.font = '700 21px "Saira Extra Condensed",sans-serif'; c.lineWidth = 3; c.strokeStyle = INK;
-    const txt = (t, x, yy, al, col) => { c.textAlign = al; c.strokeText(t, x, yy); c.fillStyle = col; c.fillText(t, x, yy); };
-    txt(`${Math.round(p.speed * 6)}`, cx - off, y, 'right', g.stalled ? '#ff4a4a' : LIGHT); txt(`${Math.round(p.pos.y * 6 / 10) * 10}`, cx + off, y, 'left', g.pull ? '#ff4a4a' : LIGHT);
-    c.font = '600 13px "Saira Extra Condensed",sans-serif'; txt('Speed', cx - off, y + 15, 'right', LIGHT); txt('Height', cx + off, y + 15, 'left', LIGHT); if (g.g > 3) txt(`${g.g.toFixed(1)} G`, cx - off, y + 32, 'right', LIGHT);
-    c.textAlign = 'center'; c.font = '700 15px "Saira Extra Condensed",sans-serif';
   }
   edge(q, col, s) {
     const c = this.x, cx = this.w / 2, cy = this.h / 2; let dx = q.x - cx, dy = q.y - cy; if (q.back) { dx = -dx; dy = -dy; if (Math.abs(dy) < 40) dy = 40; }

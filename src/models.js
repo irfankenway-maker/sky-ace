@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Everything here is built from vertices in code. Forward is -Z.
-const colorize = (g, hex) => {
+export const colorize = (g, hex) => {
   g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.deleteAttribute('normal');
   const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
@@ -11,7 +11,7 @@ const colorize = (g, hex) => {
 const geom = (tris) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tris.flat(2)), 3)); return g; };
 
 // Skin a tube through sections: { z, y, w, h, x? }, sides = polygon count.
-function loft(secs, hex, sides = 8, x0 = 0) {
+export function loft(secs, hex, sides = 8, x0 = 0) {
   const ring = (s) => Array.from({ length: sides }, (_, i) => {
     const a = ((i + .5) / sides) * Math.PI * 2;
     return [x0 + (s.x || 0) + Math.cos(a) * s.w, s.y + Math.sin(a) * s.h, s.z];
@@ -26,20 +26,20 @@ function loft(secs, hex, sides = 8, x0 = 0) {
   return colorize(geom(t), hex);
 }
 // A tapered blade from a root edge to a tip edge. le/te = leading/trailing points.
-function blade(rootL, rootT, tipL, tipT, thick, hex, n = [0, 1, 0]) {
+export function blade(rootL, rootT, tipL, tipT, thick, hex, n = [0, 1, 0], end = .3) {
   const mid = (a, b, k, o) => [a[0] + (b[0] - a[0]) * k + n[0] * o, a[1] + (b[1] - a[1]) * k + n[1] * o, a[2] + (b[2] - a[2]) * k + n[2] * o];
-  const rU = mid(rootL, rootT, .4, thick), rD = mid(rootL, rootT, .4, -thick), tU = mid(tipL, tipT, .4, thick * .3), tD = mid(tipL, tipT, .4, -thick * .3);
+  const rU = mid(rootL, rootT, .4, thick), rD = mid(rootL, rootT, .4, -thick), tU = mid(tipL, tipT, .4, thick * end), tD = mid(tipL, tipT, .4, -thick * end);
   const quad = (a, b, c, d) => [[a, b, c], [a, c, d]];
   const t = [...quad(rootL, rU, tU, tipL), ...quad(rU, rootT, tipT, tU), ...quad(rootL, tipL, tD, rD), ...quad(rD, tD, tipT, rootT), [tipL, tU, tipT], [tipL, tipT, tD]];
   return colorize(geom(t), hex);
 }
-const mirror = (g) => {
+export const mirror = (g) => {
   const m = g.clone(), p = m.attributes.position, c = m.attributes.color;
   for (let i = 0; i < p.count; i++) p.setX(i, -p.getX(i));
   for (let i = 0; i < p.count; i += 3) { const a = [p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)]; p.setXYZ(i + 1, p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)); p.setXYZ(i + 2, ...a); }
   c.needsUpdate = true; m.computeVertexNormals(); return m;
 };
-const both = (g) => [g, mirror(g)];
+export const both = (g) => [g, mirror(g)];
 
 const bodyMat = () => new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 40, specular: '#7a4a38', side: THREE.DoubleSide });
 const glowMat = (hex) => new THREE.MeshBasicMaterial({ color: hex, fog: false });
@@ -59,10 +59,14 @@ const CREAM = '#f6e7cf', ORANGE = '#f26b2e', NAVY = '#2b3358', STEEL = '#8f93a6'
 // Each airframe is modelled on a real aircraft: parts, engine positions, wingtips, flame size.
 const K0 = '#15162a', GLASS = '#1b2a4a';
 const nose = (z0, z1, y, w, h, c) => loft([{ z: z0, y: y - .12, w: .05, h: .05 }, { z: z1, y, w, h }], c);
-const bubble = (z, y, k = 1, hex = GLASS) => loft([{ z: z - 2.6 * k, y: y - .3, w: .1, h: .08 }, { z: z - 1.2 * k, y, w: .54 * k, h: .56 * k }, { z: z + .5 * k, y: y + .16, w: .6 * k, h: .64 * k }, { z: z + 2.4 * k, y: y - .06, w: .4 * k, h: .34 * k }], hex, 6);
+let bare = false;   // the airframe seen from inside its own cockpit has no canopy
+const bubble = (z, y, k = 1, hex = GLASS) => bare ? loft([{ z, y: -.2, w: .01, h: .01 }, { z: z + .1, y: -.2, w: .01, h: .01 }], hex, 3) : loft([{ z: z - 2.6 * k, y: y - .3, w: .1, h: .08 }, { z: z - 1.2 * k, y, w: .54 * k, h: .56 * k }, { z: z + .5 * k, y: y + .16, w: .6 * k, h: .64 * k }, { z: z + 2.4 * k, y: y - .06, w: .4 * k, h: .34 * k }], hex, 6);
 const nozzle = (x, y, z, r) => { const g = loft([{ z: z - 1.5, y, w: r * 1.2, h: r * 1.2 }, { z, y, w: r, h: r }], DARK, 10, x); return x ? both(g) : [g]; };
 const fin = (x0, x1, y0, y1, a, b, c, d, hex, cap) => { const n = [y1 - y0, x0 - x1, 0], l = Math.hypot(n[0], n[1]); n[0] /= l; n[1] /= l; const m = (k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k], z = (p, q, k) => p + (q - p) * k, f = [blade([...m(0), a], [...m(0), b], [...m(1), c], [...m(1), d], .13, hex, n), blade([...m(.76), z(a, c, .76)], [...m(.76), z(b, d, .76)], [...m(1.02), z(a, c, 1.02)], [...m(1.02), z(b, d, 1.02)], .16, cap, n)]; return x0 || x1 ? f.flatMap(both) : f; };
 const wing = (x0, y0, a, b, x1, y1, c, d, hex, t = .22) => both(blade([x0, y0, a], [x0, y0, b], [x1, y1, c], [x1, y1, d], t, hex));
+// A wing in coloured bands. cuts = [[where the band starts on the leading edge, on the trailing edge, colour], ...], 0 = root, 1 = tip.
+const bands = (x0, y0, a, b, x1, y1, c, d, cuts, t = .22) => { const L = (k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, a + (c - a) * k], T = (k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, b + (d - b) * k], th = (k) => t * (1 - .7 * k);
+  return cuts.flatMap(([l, e, hex], i) => { const [l2, e2] = cuts[i + 1] || [1, 1], k = (l + e) / 2, k2 = (l2 + e2) / 2; return both(blade(L(l), T(e), L(l2), T(e2), th(k), hex, [0, 1, 0], th(k2) / th(k))); }); };
 const rail = (x, y, z, k = 1) => both(loft([{ z: z - 2.2 * k, y, w: .03, h: .03 }, { z: z - 1.5 * k, y, w: .15 * k, h: .15 * k }, { z: z + 2 * k, y, w: .15 * k, h: .15 * k }], '#e9e4de', 6, x));
 const FRAMES = {
   // F-16C: one engine, chin intake, bubble canopy, cropped delta with missiles on the wingtips
@@ -94,8 +98,15 @@ const FRAMES = {
   su27: { engines: [[1.55, -.25, 8]], tip: [7.6, .1, 4.2], fr: .66, build: (C, S, D, can) => [
     nose(-12.6, -9.8, -.25, .6, .55, D), loft([{ z: -9.8, y: -.25, w: .6, h: .55 }, { z: -6.4, y: .25, w: .95, h: .95 }, { z: -2.4, y: .4, w: 1.15, h: .95 }, { z: 3, y: .3, w: 1.1, h: .7 }, { z: 7, y: .1, w: .55, h: .42 }, { z: 10.8, y: .05, w: .26, h: .26 }], C), bubble(-6.2, 1.2, 1.1),
     ...both(loft([{ z: -1.6, y: -.8, w: .66, h: .6 }, { z: 1.4, y: -.55, w: .8, h: .72 }, { z: 6.2, y: -.25, w: .82, h: .8 }], C, 8, 1.55)), ...both(loft([{ z: -1.75, y: -.8, w: .54, h: .48 }, { z: -1.55, y: -.8, w: .54, h: .48 }], K0, 6, 1.55)), ...nozzle(1.55, -.25, 8.1, .68),
-    ...wing(.8, .35, -7, 2, 2.7, .25, -1.2, 5.6, C, .16), ...wing(2.4, .2, -.9, 4.8, 7.4, .08, 3, 4.6, C), ...wing(2.8, .28, 3.9, 4.9, 7.2, .12, 3.8, 4.7, D, .13), ...rail(7.55, .08, 3.2), ...(can ? wing(1.3, .5, -5, -3.4, 3.6, .55, -3.4, -2.7, S, .09) : []), ...wing(2.5, -.05, 6, 8.8, 5.6, -.15, 7.8, 9.3, C, .14),
+    ...wing(.8, .35, -7, 2, 2.7, .25, -1.2, 5.6, C, .16), ...(can ? bands(2.4, .2, -.9, 4.8, 7.4, .08, 3, 4.6, [[0, 0, C], [.3, .46, S], [.46, .62, D], [.56, .72, S], [.62, .78, C]]) : wing(2.4, .2, -.9, 4.8, 7.4, .08, 3, 4.6, C)), ...wing(2.8, .28, 3.9, 4.9, 7.2, .12, 3.8, 4.7, D, .13), ...rail(7.55, .08, 3.2), ...(can ? [...bands(1.2, .5, -5.4, -3.2, 3.9, .56, -3.4, -2.5, [[0, 0, C], [.42, .42, S]], .1), loft([{ z: 2.4, y: .5, w: 1.04, h: .62 }, { z: 3.4, y: .45, w: 1, h: .6 }], S)] : []), ...wing(2.5, -.05, 6, 8.8, 5.6, -.15, 7.8, 9.3, C, .14),
     ...fin(2.45, 2.65, .1, 4.5, 3.8, 7.6, 6.6, 8.4, C, S), ...rail(4.2, -.55, 2.2, 1.1)] },
+  // F-15C: big square intakes, a broad wing with raked tips, two upright fins on booms
+  f15: { engines: [[.98, -.05, 8.5]], tip: [7.5, .36, 4], fr: .66, build: (C, S, D) => [
+    nose(-12.2, -9.5, -.15, .62, .56, D), loft([{ z: -9.5, y: -.15, w: .62, h: .56 }, { z: -6.6, y: .2, w: 1, h: .96 }, { z: -2.6, y: .34, w: 1.2, h: .98 }, { z: 2.6, y: .26, w: 1.5, h: .8 }, { z: 7.2, y: .06, w: 1.45, h: .66 }], C), bubble(-6.1, 1.2, 1.2),
+    ...both(loft([{ z: -4.9, y: .1, w: .62, h: 1.02 }, { z: -4.2, y: -.12, w: .78, h: 1.22 }, { z: 0, y: -.05, w: .95, h: 1.12 }, { z: 6.4, y: 0, w: .9, h: .86 }], C, 4, 1.72)), ...both(loft([{ z: -5, y: .1, w: .5, h: .88 }, { z: -4.8, y: .1, w: .5, h: .88 }], K0, 4, 1.72)), ...nozzle(.98, -.05, 8.6, .7),
+    ...bands(1.9, .5, -2.3, 4.6, 7.4, .36, 3, 4.6, [[0, 0, C], [.26, .5, S], [.36, .6, C], [.46, .7, S], [.56, .8, C]], .26), ...wing(2.4, .6, 3.7, 4.7, 5.4, .5, 3.9, 4.7, D, .13), ...wing(7.35, .36, 3, 4.6, 7.75, .36, 3.9, 4.9, D, .08),
+    ...both(loft([{ z: 3.6, y: .2, w: .34, h: .3 }, { z: 7, y: .1, w: .38, h: .34 }, { z: 9.8, y: .05, w: .16, h: .16 }], C, 6, 2.2)), ...wing(2.3, .02, 6.2, 9.4, 5.8, 0, 8.4, 10.2, C, .15),
+    ...fin(2.2, 2.26, .3, 4.9, 4.6, 8.4, 7.4, 8.9, C, S), ...both(loft([{ z: 7, y: 5, w: .1, h: .1 }, { z: 7.8, y: 5, w: .16, h: .16 }, { z: 9.2, y: 5, w: .1, h: .1 }], D, 6, 2.27)), ...rail(3.5, -.35, 1.9, 1.1), ...rail(1.9, -1.15, 2, 1.2)] },
   // F-22A: diamond wing, canted fins, everything faceted
   f22: { engines: [[.85, .1, 7.6]], tip: [6.9, .05, 3], fr: .56, build: (C, S, D) => [
     loft([{ z: -11, y: 0, w: .06, h: .05 }, { z: -8.4, y: .1, w: .75, h: .5 }, { z: -4.4, y: .2, w: 1.35, h: .95 }, { z: 0, y: .15, w: 2.1, h: 1 }, { z: 4.4, y: .1, w: 2.1, h: .85 }, { z: 6.6, y: .1, w: 1.7, h: .5 }], C, 6), bubble(-5, 1, 1.15, '#6b3b1c'),
@@ -125,16 +136,17 @@ function pods(x) { return [...both(loft([{ z: -.6, y: -.62, w: .04, h: .04 }, { 
 // [body, accent, trim]
 const PAINT = {
   f16: ['#c9ced6', '#f26b2e', '#8b93a3'], f18: ['#b4bdc9', '#f26b2e', '#76808f'], a10: ['#8f9684', '#f26b2e', '#5f665a'], f14: ['#d6d5cf', '#f26b2e', '#7d8494'], su35: ['#8fb3cf', '#f26b2e', '#4a6f94'], f22: ['#8c95a8', '#f26b2e', '#6a7288'],
+  f15: ['#b9c2ce', '#c92a3a', '#3c4963'], su37: ['#5b6372', '#f6b41e', '#343946'],   // the two aces' jets: silver with red chevrons, slate with amber bands
   rook: ['#9aa5b8', '#e8c14a', '#4e5870'], juno: ['#dcd6d8', '#d8447e', '#8a7486'], brick: ['#a89f8c', '#4fae8a', '#6a6455'],
   mig21: ['#b9b4a4', '#c8322c', '#6f6a60'], mig29: ['#6f7f78', '#c8322c', '#4a5752'], su27: ['#7f9cc0', '#c8322c', '#3f5a80'], su57: ['#17161f', '#f4f1ea', '#2a2836'], tu95: ['#c4c6cc', '#c8322c', '#565a68'],
 };
-const PLANE = { su35: 'su27' }, FOES = { mig21: 1.65, mig29: 1.7, su27: 1.65, su57: 1.7, tu95: 2.3 };
+const PLANE = { su35: 'su27', su37: 'su27' }, FOES = { mig21: 1.65, mig29: 1.7, su27: 1.65, su57: 1.7, tu95: 2.3 };
 const geo = {};
-const skin = (kind, paint) => (geo[kind + paint] ||= mergeGeometries(FRAMES[PLANE[kind] || kind].build(...PAINT[paint], kind === 'su35')));
+const skin = (kind, paint, inside) => { const k = kind + paint + (inside ? '-in' : ''); if (!geo[k]) { bare = !!inside; geo[k] = mergeGeometries(FRAMES[PLANE[kind] || kind].build(...PAINT[paint], kind === 'su37')); bare = false; } return geo[k]; };
 
-export function makeJet(kind = 'f16', paint = kind) {
+export function makeJet(kind = 'f16', paint = kind, inside = false) {
   const F = FRAMES[PLANE[kind] || kind], g = new THREE.Group(), mat = bodyMat(), u = g.userData; mat.emissive.set('#3a2c40'); mat.emissiveIntensity = .5;
-  g.add(new THREE.Mesh(skin(kind, paint), mat));
+  g.add(new THREE.Mesh(skin(kind, paint, inside), mat));
   if (F.swing) { const w = mergeGeometries(F.wing(...PAINT[paint])); u.swing = [w, mirror(w)].map((q, i) => { const m = new THREE.Mesh(q, mat); m.position.set(F.swing[0] * (i ? -1 : 1), F.swing[1], F.swing[2]); g.add(m); return m; }); }
   const at = F.engines.flatMap(([x, y, z]) => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]));
   u.flames = [...at.map((e) => flame('#ff9a4a', ...e, F.fr, 4.2)), ...at.map((e) => flame('#fff0c8', ...e, F.fr * .57, 2.2))]; u.outer = at.length;
@@ -182,10 +194,12 @@ export function makeDrone(type) {
   return g;
 }
 
+// A guided bomb: a fat body with a boat tail and four fins.
+let bombG; export const bombGeo = () => (bombG ||= mergeGeometries([loft([{ z: -2.6, y: 0, w: .12, h: .12 }, { z: -1.5, y: 0, w: .62, h: .62 }, { z: 1, y: 0, w: .62, h: .62 }, { z: 2.4, y: 0, w: .3, h: .3 }], '#8a9078', 8), loft([{ z: -1.2, y: 0, w: .66, h: .66 }, { z: -.8, y: 0, w: .66, h: .66 }], '#f6b41e', 8), ...both(blade([.2, 0, 1.2], [.2, 0, 2.6], [1.3, 0, 1.9], [1.3, 0, 2.7], .06, '#5c6250')), blade([0, .2, 1.2], [0, .2, 2.6], [0, 1.3, 1.9], [0, 1.3, 2.7], .06, '#5c6250', [1, 0, 0]), blade([0, -.2, 1.2], [0, -.2, 2.6], [0, -1.3, 1.9], [0, -1.3, 2.7], .06, '#5c6250', [1, 0, 0])]));
 export function makeMissile(hex) {
   const g = new THREE.Group();
   const m = new THREE.Mesh(mergeGeometries([loft([{ z: -2.6, y: 0, w: .05, h: .05 }, { z: -1.6, y: 0, w: .34, h: .34 }, { z: 2, y: 0, w: .34, h: .34 }], '#f2ece4', 6), ...both(blade([.3, 0, .8], [.3, 0, 2], [1.1, 0, 1.6], [1.1, 0, 2.2], .06, hex)), blade([0, .3, .8], [0, .3, 2], [0, 1.1, 1.6], [0, 1.1, 2.2], .06, hex, [1, 0, 0])]), bodyMat());
-  m.scale.setScalar(1.3); g.add(m, glow(hex, 9, 0, 0, 3.2)); g.visible = false; return g;
+  const f = glow(hex, 9, 0, 0, 3.2); m.scale.setScalar(1.3); g.add(m, f); g.visible = false; Object.assign(g.userData, { body: m, flame: f, geo: m.geometry }); return g;
 }
 
 // The mothership: a flying wing about 480 units across. Engines, turrets and the core are separate targets bolted on.

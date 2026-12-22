@@ -5,14 +5,30 @@ export const JETS = {
   f18: { name: 'F/A-18E', nick: 'Super Hornet', cost: 1400, about: 'Turns tightly and carries plenty.', speed: .97, turn: 1.12, hull: 110, msl: 46, sp: 8, gun: 1.05 },
   a10: { name: 'A-10C', nick: 'Thunderbolt', cost: 2200, about: 'Slow, very hard to kill, and its gun eats tanks.', speed: .84, turn: .94, hull: 190, msl: 44, sp: 12, gun: 2.2 },
   f14: { name: 'F-14D', nick: 'Tomcat', cost: 3000, about: 'Wings sweep back with speed. Built to chase.', speed: 1.12, turn: 1, hull: 120, msl: 48, sp: 10, gun: 1.1 },
-  su35: { name: 'Su-35S', nick: 'Flanker', cost: 4200, about: 'The best turner in the hangar.', speed: 1.06, turn: 1.26, hull: 115, msl: 48, sp: 9, gun: 1.2 },
-  f22: { name: 'F-22A', nick: 'Raptor', cost: 6500, about: 'Fast, agile, and enemies struggle to lock on to it.', speed: 1.18, turn: 1.2, hull: 135, msl: 54, sp: 12, gun: 1.25, stealth: .6 },
+  f15: { name: 'F-15C', nick: 'Eagle', cost: 3800, about: 'Built only to win dogfights. Quick, tough and full of missiles.', speed: 1.15, turn: 1.08, hull: 128, msl: 56, sp: 10, gun: 1.2 },
+  su35: { name: 'Su-35S', nick: 'Flanker', cost: 4600, about: 'Strong engines and a very tight turn.', speed: 1.06, turn: 1.24, hull: 115, msl: 48, sp: 9, gun: 1.2 },
+  su37: { name: 'Su-37', nick: 'Terminator', cost: 6000, about: 'Canards and swivelling nozzles. Nothing turns tighter.', speed: 1.08, turn: 1.36, hull: 118, msl: 50, sp: 10, gun: 1.2 },
+  f22: { name: 'F-22A', nick: 'Raptor', cost: 7500, about: 'Fast, agile, and enemies struggle to lock on to it.', speed: 1.18, turn: 1.2, hull: 135, msl: 54, sp: 12, gun: 1.25, stealth: .6 },
 };
-// Special missiles. n = targets at once, on = what they can hit.
+// Special weapons. n = targets at once, on = what they can hit, view = how far off the nose they can see (default .62), kind = how they fly (default: a missile).
 export const WEAPONS = {
   amraam: { name: 'AIM-120', nick: 'AMRAAM', cost: 0, about: 'Two missiles at two targets, from further away.', dmg: 90, n: 2, on: 'any', range: 1900, speed: 520, turn: 3.6, reload: 6, sp: 1 },
+  aim9x: { name: 'AIM-9X', nick: 'Sidewinder', cost: 1200, about: 'Launch it at an aircraft beside you and it still turns in. Hard to dodge.', dmg: 125, n: 1, on: 'air', view: 1.65, range: 900, speed: 500, turn: 7, reload: 3.2, sp: 1.8, sure: .35 },
+  hydra: { name: 'Hydra 70', nick: 'Rocket pods', cost: 1300, about: 'Fourteen rockets straight ahead. No lock needed, so aim with your nose.', kind: 'rocket', dmg: 42, n: 14, on: 'any', range: 1000, reload: 5, splash: 42, sp: 1.6 },
   maverick: { name: 'AGM-65', nick: 'Maverick', cost: 1500, about: 'Heavy warhead for ground targets and ships. Wide blast.', dmg: 260, n: 1, on: 'ground', range: 1800, speed: 430, turn: 3.2, reload: 4.5, splash: 110, sp: 1.2 },
+  jdam: { name: 'GBU-31', nick: 'Guided bomb', cost: 1900, about: 'Fly close and drop it. The biggest blast you can carry.', kind: 'bomb', dmg: 460, n: 1, on: 'ground', view: .95, range: 950, speed: 270, turn: 2.6, reload: 5, splash: 210, sp: 1 },
+  brimstone: { name: 'Brimstone', nick: 'Tank hunters', cost: 2400, about: 'Four small missiles at four ground targets.', dmg: 115, n: 4, on: 'ground', range: 1700, speed: 470, turn: 3.4, reload: 7.5, splash: 30, sp: 1 },
   phoenix: { name: 'AIM-54', nick: 'Phoenix', cost: 2600, about: 'Four long-range missiles at four aircraft.', dmg: 100, n: 4, on: 'air', range: 2800, speed: 620, turn: 3.2, reload: 9, sp: .7 },
+  cluster: { name: 'CBU-105', nick: 'Cluster bomb', cost: 2900, about: 'Opens above the target and covers the ground with small bombs.', kind: 'bomb', dmg: 95, n: 1, on: 'ground', view: .95, range: 950, speed: 270, turn: 2.6, reload: 6.5, spread: 11, sp: .9 },
+  harpoon: { name: 'AGM-84', nick: 'Harpoon', cost: 3200, about: 'Skims the waves and sinks a frigate in one hit.', dmg: 330, n: 1, on: 'ground', range: 2600, speed: 400, turn: 2.8, reload: 6, splash: 60, sea: 1.8, skim: true, sp: .9 },
+  r37: { name: 'R-37M', nick: 'Long spear', cost: 3600, about: 'One huge, very fast missile for bombers and aces, from across the map.', dmg: 380, n: 1, on: 'air', view: .4, range: 3400, speed: 860, turn: 3, reload: 8, sp: .7, sure: .5 },
+  laser: { name: 'Laser pod', nick: 'HEL-60', cost: 5200, about: 'A burning beam for two and a half seconds. Keep it on the target.', kind: 'laser', dmg: 190, n: 1, on: 'any', range: 1300, reload: 10, sp: .7 },
+};
+// How hard the enemy fights. react = seconds between enemy choices, hunt = how many come for you at once, evade = how often they shake off a missile, foes = enemy missiles in the air at once.
+export const LEVELS = {
+  easy: { name: 'Cadet', about: 'A gentle flight.', hp: 1, hurt: 1, fire: 1, aim: 1, hunt: 0, evade: 0, foes: 1, seek: 1.12, extra: 0, wing: 1, heal: 1, lock: 1, time: 1, pay: .8 },
+  normal: { name: 'Fighter pilot', about: 'They dodge, hunt in packs and hit hard.', hp: 1.2, hurt: 1.2, fire: 1.2, aim: 1.4, hunt: 1, evade: .28, foes: 2, seek: 1.24, extra: 1, wing: .55, heal: .6, lock: 1.3, time: 1, pay: 1 },
+  ace: { name: 'Ace', about: 'For pilots who never fly straight. Pays half as much again.', hp: 1.4, hurt: 1.35, fire: 1.35, aim: 1.7, hunt: 2, evade: .38, foes: 3, seek: 1.4, extra: 2, wing: .4, heal: .3, lock: 1.5, time: .9, pay: 1.5 },
 };
 // Permanent upgrades, bought once and kept in every mode. Five levels each.
 export const SHOP = {
@@ -86,7 +102,7 @@ export const MISSIONS = [
     id: 'm3', title: 'White Teeth', map: 'ice', palette: 2, time: 240, brief: 'Bear bombers are crossing the frozen sea towards the mountains and Meridian City. Stop them before the clock runs out. Fulcrums and Flankers are flying escort.',
     open: [[O, 'Heavy bombers, heading for Meridian City. If they clear the mountains, we can\'t stop them.'], [R, 'The escorts carry missiles. When you hear that warning, turn hard, and don\'t stop turning.']],
     waves: [
-      { air: ['tu95', 'tu95', 'mig29', 'mig29'], tgt: ['tu95'], say: [[J, 'Those propellers are louder than you, Brick!']] },
+      { air: ['tu95', 'tu95', 'mig29', 'mig21'], tgt: ['tu95'], say: [[J, 'Those propellers are louder than you, Brick!']] },
       { air: ['tu95', 'tu95', 'tu95', 'su27', 'mig29'], tgt: ['tu95'], say: [[M, 'You climb too early, Comet. I taught you better than that.'], [R, 'That voice... no. That\'s not possible.']] },
     ],
     win: [[O, 'Bombers down. The city\'s safe tonight.'], [J, 'Um... is nobody going to talk about the voice?'], [R, 'Magpie taught half of us to fly. She went missing nine years ago.']],

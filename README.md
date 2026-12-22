@@ -5,16 +5,19 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Campaign**: nine story missions over farmland, desert, islands, sea ice, canyon plains and three cities, at different times of day and in different weather, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
 - **Long War**: a run of seven random sorties. Pick a route and an upgrade each time. One life, but credits, jets and permanent upgrades stay.
 - **Places**: ten maps and ten skies (sunrise, clear day, noon, golden hour, sunset, dusk, moonlight, cold morning, storm, northern lights). Long War mixes them and avoids repeats.
-- **Hangar**: F-16C, F/A-18E, A-10C, F-14D, Su-35S and F-22A, three special missiles, and permanent upgrades.
+- **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37 and F-22A, eleven special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
+- **Cockpits**: every jet has its own, laid out after the real one, with working dials, radar and stores displays, and a stick and throttle that move with you.
+- **Difficulty**: Cadet, Fighter pilot (the standard) or Ace, in Settings. It counts in the campaign and the Long War.
 
 ## Controls
 
 - **Left thumb**: drag to turn, climb and dive. Let go and the jet levels itself. Collision help steers you off cliffs and buildings.
-- **Right thumb**: missile (launch when the seeker turns red), special missile, target (tap for the next one, hold to look at it), and a throttle: top half boosts, bottom half brakes. Guns fire by themselves.
+- **Right thumb**: missile (launch when the seeker turns red), special weapon, target (tap for the next one, hold to look at it), and a throttle: top half boosts, bottom half brakes. Guns fire by themselves.
+- **Eye button**: switch between the cockpit and the view from behind.
 - **Squadron button**: attack my target, pick your own targets, cover me, form up on me.
-- **Controller**: left stick steers, R2 and L2 boost and brake, B missile, X special, Y target, A guns, D-pad squadron orders, right stick looks around.
+- **Controller**: left stick steers, R2 and L2 boost and brake, B missile, X special, Y target, A guns, D-pad squadron orders, right stick looks around, and clicking it switches to the cockpit.
 - Settings has **Expert flight** (roll, pull, stall), and switches for automatic guns and collision help.
-- Keyboard: arrows or WASD, Space guns, E missile, R special, T next target, F look at it, Shift boost, Q brake, 1 to 4 orders, P pause.
+- Keyboard: arrows or WASD, Space guns, E missile, R special, T next target, F look at it, V cockpit, Shift boost, Q brake, 1 to 4 orders, P pause.
 
 ## Steam Deck
 
@@ -27,15 +30,16 @@ npm install
 npm run dev
 ```
 
-`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place.
+`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target.
 
 Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are recorded with Eleven v4, following the acting notes in `tools/direction.txt`. After changing a radio line, record it as `KEY.mp3` and run `node tools/lines.mjs | python tools/voices.py RECORDINGS_DIR` with the recordings of every line.
 
 | File | What it does |
 |---|---|
-| `src/campaign.js` | Story, missions, Long War, upgrades, radio lines, jets, missiles, prices, saved progress |
+| `src/campaign.js` | Story, missions, Long War, upgrades, radio lines, jets, weapons, difficulty, prices, saved progress |
 | `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
 | `src/world.js`, `src/places.js` | The land of the ten maps; what stands and moves on it (towns, roads, traffic, trees, weather) |
 | `src/models.js`, `src/fx.js`, `src/sky.js` | Jets and enemies, smoke and explosions, skies |
+| `src/cockpit.js` | The eight cockpits: one short layout for each jet, and the instruments they share |
 | `src/audio.js`, `src/hud.js` | Sound, on-screen display |
 | `src/input.js`, `src/pad.js` | Touch and keyboard, controller |
