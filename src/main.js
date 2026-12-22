@@ -9,7 +9,8 @@ import { FX } from './fx.js';
 import { Game, dirOf } from './game.js';
 import { Hud } from './hud.js';
 import { Cockpit } from './cockpit.js';
-import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, save, persist } from './campaign.js';
+import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, save, persist, mode, setFree } from './campaign.js';
+import { PATTERNS, SCHEMES, SWATCHES, FINISH, PARTS, factory, clean, same, apply, dry, thumb } from './paint.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
 import * as audio from './audio.js';
 import { pad, desktop, initPad, pollPad, setMode, ORDER_KEYS } from './pad.js';
@@ -54,19 +55,19 @@ addEventListener('resize', resize); resize();
 if (desktop) new ResizeObserver((e) => { const b = e[0].devicePixelContentBoxSize?.[0]; if (b && Math.abs(b.inlineSize - innerWidth * devicePixelRatio) < 4) { box = [b.inlineSize, b.blockSize]; resize(true); } }).observe($('gl'), { box: 'device-pixel-content-box' });
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['menu', 'map', 'brief', 'hangar', 'run', 'draft', 'pause', 'end', 'play'], FLYING = ['play', 'pause'];
+const SCREENS = ['menu', 'map', 'brief', 'hangar', 'paint', 'run', 'draft', 'pause', 'end', 'play'], FLYING = ['play', 'pause'];
 let state = 'menu', pick = Math.min(save.stage, MISSIONS.length - 1), backTo = 'menu', settingsOnly = false, ended = false, sayT = 0, coach = 0, war = false, sel = 0;
-const mission = () => (war ? save.run.routes[sel] : MISSIONS[pick]);
+let fromPaint = false; const mission = () => (war ? save.run.routes[sel] : MISSIONS[pick]);
 function setState(s) {
-  state = s; for (const k of SCREENS) $(k).hidden = k !== s; if (s === 'menu' && !title.visible) titleT = 0; title.visible = s === 'menu'; if (s === 'hangar' || s === 'brief') game.reveal = 0; game.show = s === 'hangar' ? 1 : 0; document.body.classList.toggle('manual', !settings.autogun); $('fire').hidden = settings.autogun; closeOrders(); if (s !== 'play') { hud.clear(); releaseAll(); } paintLegend();
-  $('purse1').textContent = $('purse2').textContent = `${num(save.credits)} credits`; $('purse1').hidden = !save.flown;
+  state = s; for (const k of SCREENS) $(k).hidden = k !== s; if (s === 'menu' && !title.visible) titleT = 0; title.visible = s === 'menu'; if (s === 'hangar' && !fromPaint || s === 'brief') game.reveal = 0; game.show = s === 'hangar' ? 1 : s === 'paint' ? 2 : 0; document.body.classList.toggle('manual', !settings.autogun); $('fire').hidden = settings.autogun; closeOrders(); if (s !== 'play') { hud.clear(); releaseAll(); } paintLegend();
+  $('purse1').textContent = $('purse2').textContent = `${num(save.credits)} credits`; $('purse1').hidden = !save.flown || mode.free; $('purse2').hidden = mode.free;
 }
 // Swapping maps takes a moment on a phone, so cover it.
 async function goMenu(s = 'menu') { war = false; const m = MISSIONS[s === 'menu' ? Math.min(save.stage, MISSIONS.length - 1) : pick]; await cover(() => { loadWorld(m.map, m.palette); game.menu(save.jet, save.weapon); setState(s); paintMenu(); }, m); audio.music('menu'); }
 async function cover(fn, m) { const b = $('boot'), first = !world, need = first || world.id !== m.map || world.sky !== (m.palette ?? MAPS[m.map].sky); if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; await new Promise((r) => setTimeout(r, 420)); } fn(); if (need) { if (debug) tick(.016); render(); await breathe(); } b.className = 'off'; }
 function paintMenu() {
-  const all = save.stage >= MISSIONS.length, m = MISSIONS[Math.min(save.stage, MISSIONS.length - 1)]; $('go').textContent = all ? 'Fly again' : save.stage ? 'Continue' : 'Fly';
-  $('war').textContent = save.run ? 'Resume war' : 'Long War'; $('pitch').textContent = all ? 'The sky is yours, Comet. The Long War is waiting.' : save.stage ? `Next: ${m.title}` : 'You are Comet, call sign of the newest pilot in Halcyon squadron.';
+  const all = save.stage >= MISSIONS.length, m = MISSIONS[Math.min(save.stage, MISSIONS.length - 1)]; $('freeBtn').textContent = mode.free ? 'Leave Free Play' : 'Free Play'; document.body.classList.toggle('free', mode.free); $('go').textContent = mode.free ? 'Fly' : all ? 'Fly again' : save.stage ? 'Continue' : 'Fly';
+  $('war').textContent = save.run ? 'Resume war' : 'Long War'; $('pitch').textContent = mode.free ? 'Free Play: every jet, weapon and mission is open, and nothing can bring you down.' : all ? 'The sky is yours, Comet. The Long War is waiting.' : save.stage ? `Next: ${m.title}` : 'You are Comet, call sign of the newest pilot in Halcyon squadron.';
 }
 async function immerse() {
   if (desktop) return;
@@ -100,11 +101,51 @@ function paintHangar() {
   const bars = K === 'jet' ? [['Speed', x.speed, .75, 1.2], ['Turn', x.turn, .8, 1.38], ['Hull', x.hull, 60, 195], ['Gun', x.gun, .6, 2.2], ['Missiles', x.msl, 25, 57], ['Special', x.sp, 0, 12]] : K === 'wep' ? [['Damage', x.kind === 'laser' ? x.dmg * 2 : x.kind === 'rocket' ? x.dmg * 5 : x.dmg, 40, 480], ['Targets', x.spread || x.splash > 100 ? 4 : x.n, 0, 4], ['Range', x.range, 500, 3400], ['Reload', 1 / x.reload, 0, .32]] : [['Level', lv, 0, shopMax(view.id)]];
   const B = $('bars'), key = K + bars.length; if (B.dataset.k !== key) { B.dataset.k = key; B.innerHTML = bars.map(([n]) => `<dt>${n}</dt><dd><i style="transform:scaleX(0)"></i></dd>`).join(''); void B.offsetWidth; } bars.forEach(([, v, a, b], i) => (B.querySelectorAll('i')[i].style.transform = `scaleX(${Math.max(K === 'shop' ? 0 : .08, Math.min(1, (v - a) / (b - a))).toFixed(2)})`));
   $('hangNext').textContent = K === 'shop' ? x.step + (view.id === 'start' || view.id === 'life' ? '' : ' per level') : '';
-  const t = $('take'), short = cost - save.credits; t.disabled = cur || (!own && short > 0); t.textContent = cur ? (K === 'shop' ? 'Fully upgraded' : 'In use') : own ? `Use ${x.name}` : short > 0 ? `${num(short)} more needed` : `Buy for ${num(cost)}`;
+  const t = $('take'), short = cost - save.credits; t.disabled = cur || (!own && short > 0); $('toPaint').hidden = K !== 'jet'; t.textContent = cur ? (K === 'shop' ? 'Fully upgraded' : 'In use') : own ? `Use ${x.name}` : short > 0 ? `${num(short)} more needed` : `Buy for ${num(cost)}`;
   $('purse2').textContent = `${num(save.credits)} credits`;
 }
 $('racks').onclick = (e) => { const b = e.target.closest('button'); if (b?.dataset.tab) view = { kind: b.dataset.tab, id: { jet: save.jet, wep: save.weapon, shop: 'hull' }[b.dataset.tab] }; else if (b?.dataset.k) view = { kind: b.dataset.k, id: b.dataset.id }; else return; { audio.play('tap'); paintHangar(); } };
 $('take').onclick = () => { const K = view.kind; if (K === 'shop') { const c = shopCost(view.id); if (save.credits < c || (save.shop[view.id] || 0) >= shopMax(view.id)) return; save.credits -= c; save.shop[view.id] = (save.shop[view.id] || 0) + 1; audio.play('buy'); persist(); return paintHangar(); } const jet = K === 'jet', list = jet ? save.jets : save.weapons, x = (jet ? JETS : WEAPONS)[view.id]; if (!list.includes(view.id)) { if (save.credits < x.cost) return; save.credits -= x.cost; list.push(view.id); audio.play('buy'); } else audio.play('tap'); save[jet ? 'jet' : 'weapon'] = view.id; persist(); paintHangar(); };
+
+// ---- paint shop. Every change shows on the jet at once and is kept for that jet.
+const coat = (id) => clean(id, save.paint[id]), HSL = {}, tmpC = new THREE.Color();
+let shop = { tab: 's', part: 0, mix: false }, own = null, tapT = 0;
+const wearAll = () => { for (const id in JETS) apply(id, coat(id)); }; wearAll();
+function wear(x, spray = true) { own = x; if (same(x, factory(view.id))) delete save.paint[view.id]; else save.paint[view.id] = x; apply(view.id, x, spray); tapT = .6; paintShop(); }
+function openPaint() { own = coat(view.id); shop = { tab: 's', part: 0, mix: false }; game.turn = -.75; game.tilt = .42; game.spun = 0; setState('paint'); buildPics(); buildMix(); paintShop(); }
+const schemes = () => ({ factory: { name: 'Factory paint', ...factory(view.id) }, ...SCHEMES });
+function buildPics() {
+  const list = shop.tab === 's' ? schemes() : PATTERNS; $('pics').className = shop.tab; $('pics').innerHTML = Object.entries(list).map(([k, x], i) => `<button data-k="${k}" style="--n:${i}" aria-label="${x.name}"><canvas width="104" height="104"></canvas><span>${x.name}</span></button>`).join('');
+  for (const b of $('ptabs').children) b.classList.toggle('on', b.dataset.tab === shop.tab); drawPics();
+}
+function drawPics() { const all = schemes(); for (const b of $('pics').children) thumb(b.firstChild, shop.tab === 's' ? all[b.dataset.k] : { ...own, p: b.dataset.k }); }
+function buildMix() {
+  $('parts').innerHTML = PARTS.map((n, i) => `<button data-i="${i}"><i></i>${n}</button>`).join(''); $('inks').innerHTML = SWATCHES.map((h) => `<button data-k="${h}" style="--c:${h}" aria-label="Colour ${h}"></button>`).join(''); $('fins').innerHTML = Object.entries(FINISH).map(([k, f]) => `<button data-k="${k}">${f[0]}</button>`).join('');
+}
+function paintShop() {
+  const cols = PATTERNS[own.p].cols, live = (i) => i > 2 || i < cols; if (!live(shop.part)) shop.part = 0; const all = schemes(), hit = Object.keys(all).find((k) => same(all[k], own)), name = hit ? all[hit].name : `My ${JETS[view.id].name}`;
+  if ($('paintT').textContent !== name) { const t = $('paintT'); t.className = ''; void t.offsetWidth; t.textContent = name; t.className = 'swap'; }
+  for (const b of $('pics').children) b.classList.toggle('sel', shop.tab === 's' ? b.dataset.k === hit : b.dataset.k === own.p);
+  [...$('parts').children].forEach((b, i) => { b.disabled = !live(i); b.classList.toggle('sel', i === shop.part); b.firstChild.style.background = own.c[i]; }); for (const b of $('inks').children) b.classList.toggle('sel', b.dataset.k === own.c[shop.part]); for (const b of $('fins').children) b.classList.toggle('sel', b.dataset.k === own.f);
+  $('inks').hidden = shop.mix; $('blend').hidden = !shop.mix; $('blendBtn').textContent = shop.mix ? 'Colour chart' : 'Mix my own';
+  if (shop.mix) { tmpC.set(own.c[shop.part]).getHSL(HSL, THREE.SRGBColorSpace); if (document.activeElement?.type !== 'range') { if (HSL.s > .02) $('bH').value = HSL.h * 360; $('bS').value = HSL.s * 100; $('bL').value = HSL.l * 100; } $('blend').style.setProperty('--h', `hsl(${$('bH').value} 90% 55%)`); $('blend').style.setProperty('--c', own.c[shop.part]); }
+}
+const dye = (h, spray) => wear({ ...own, c: own.c.map((o, i) => (i === shop.part ? h : o)) }, spray);
+$('ptabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; shop.tab = b.dataset.tab; audio.play('tap'); buildPics(); paintShop(); };
+$('pics').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; audio.play('spray'); if (shop.tab === 's') { const { p, f, c } = schemes()[b.dataset.k]; wear({ p, f, c: [...c] }); } else wear({ ...own, p: b.dataset.k }); };
+$('parts').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; shop.part = +b.dataset.i; audio.play('tap'); paintShop(); };
+$('inks').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; audio.play('spray'); dye(b.dataset.k); if (shop.tab === 'p') drawPics(); };
+$('fins').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; audio.play('tap'); wear({ ...own, f: b.dataset.k }, false); };
+$('blendBtn').onclick = () => { shop.mix = !shop.mix; $('blendBtn').setAttribute('aria-pressed', shop.mix); audio.play('tap'); paintShop(); };
+for (const k of ['bH', 'bS', 'bL']) $(k).oninput = () => { dye('#' + tmpC.setHSL($('bH').value / 360, $('bS').value / 100, $('bL').value / 100, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace), false); if (shop.tab === 'p') drawPics(); };
+$('luck').onclick = () => {   // a new coat whose colours belong together
+  const r = Math.random, h = r(), hsl = (a, s, l) => '#' + tmpC.setHSL(((a % 1) + 1) % 1, s, l, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace), k = Object.keys(PATTERNS).filter((p) => p !== 'plain' && p !== own.p), s = .25 + r() * .6, dark = r() < .5, off = [.04, -.06, .5, .33][(r() * 4) | 0];
+  audio.play('spray'); wear({ p: k[(r() * k.length) | 0], f: ['matte', 'satin', 'satin', 'metal'][(r() * 4) | 0], c: [hsl(h, s, dark ? .32 : .58), hsl(h + off, s * .9, dark ? .16 : .3), hsl(h - off * .5, s * .7, dark ? .55 : .8), hsl(h + .5, .85, .58), hsl(h + off, .4, .16)] }); if (shop.tab === 'p') drawPics();
+};
+const leavePaint = () => { persist(); fromPaint = true; setState('hangar'); fromPaint = false; paintHangar(); };
+$('paintDone').onclick = () => { audio.play('tap'); leavePaint(); }; $('toPaint').onclick = () => { audio.play('tap'); openPaint(); };
+{ let id = null, x0 = 0, y0 = 0; const t = $('turn'); t.onpointerdown = (e) => { id = e.pointerId; t.setPointerCapture(id); x0 = e.clientX; y0 = e.clientY; }; t.onpointermove = (e) => { if (e.pointerId !== id) return; spin((e.clientX - x0) * -.011, (e.clientY - y0) * .008); x0 = e.clientX; y0 = e.clientY; }; t.onpointerup = t.onpointercancel = () => (id = null); }
+function spin(a, b) { game.turn += a; game.tilt = Math.max(-1.1, Math.min(1.25, game.tilt + b)); game.spun = 4; }
 
 // ---- the Long War: random sorties, an upgrade after each, one life
 function newRun() { save.run = { step: 0, boons: {}, hull: 1, lives: save.shop.life || 0, kills: 0, routes: routes(0), draft: null, picks: save.shop.start || 0 }; if (save.run.picks) save.run.draft = draw({}); persist(); }
@@ -134,7 +175,7 @@ function takeOff() {
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
 function openPause() { setState('pause'); paintLevel(); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; }
-$('go').onclick = () => { audio.startAudio(); audio.play('tap'); immerse(); openBrief(Math.min(save.stage, MISSIONS.length - 1)); };
+$('go').onclick = () => { audio.startAudio(); audio.play('tap'); immerse(); if (mode.free) return openMap(); openBrief(Math.min(save.stage, MISSIONS.length - 1)); };
 $('launch').onclick = $('again').onclick = takeOff;
 $('retry').onclick = () => { if (war || $('retry').dataset.run) { $('retry').dataset.run = ''; war = false; return openRun(); } if ($('retry').dataset.next) openBrief(pick + 1); else takeOff(); };
 $('pauseBtn').onclick = $('pauseBtn').onpointerup = pause;   // a tap right after a flick of the stick sends no click
@@ -142,7 +183,7 @@ $('toMap').onclick = () => { audio.startAudio(); audio.play('tap'); openMap(); }
 $('toHangar').onclick = () => { audio.startAudio(); audio.play('tap'); openHangar('menu'); };
 $('briefHangar').onclick = () => { audio.play('tap'); openHangar('brief'); };
 $('endHangar').onclick = () => { audio.play('tap'); game.menu(save.jet, save.weapon); audio.music('menu'); openHangar('menu'); };
-for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
+for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
 $('opt').onclick = () => { audio.startAudio(); audio.play('tap'); settingsOnly = true; openPause(); };
 $('resume').onclick = () => { audio.resume(); if (settingsOnly) setState('menu'); else { setState('play'); immerse(); } };
 $('quit').onclick = $('home').onclick = () => { audio.resume(); audio.play('tap'); radio.clear(); goMenu(); };
@@ -153,7 +194,7 @@ function toggleView() { if (game.result || game.dead) return; settings.cockpit =
 const paintView = () => { $('viewBtn').classList.toggle('on', settings.cockpit); document.body.classList.toggle('seat', settings.cockpit); }; paintView();
 $('viewBtn').onpointerdown = (e) => { e.preventDefault(); toggleView(); };
 addEventListener('keydown', (e) => { if ((e.code === 'KeyV' || e.code === 'KeyC') && !e.repeat && state === 'play') toggleView(); });
-const paintLevel = () => { for (const b of $('level').querySelectorAll('button')) { b.textContent = LEVELS[b.dataset.l].name; b.classList.toggle('sel', b.dataset.l === settings.level); b.setAttribute('aria-pressed', b.dataset.l === settings.level); } $('levelP').textContent = LEVELS[settings.level].about + (state === 'pause' && !settingsOnly ? ' Starts with your next flight.' : ''); };
+const paintLevel = () => { $('level').hidden = mode.free; for (const b of $('level').querySelectorAll('button')) { b.textContent = LEVELS[b.dataset.l].name; b.classList.toggle('sel', b.dataset.l === settings.level); b.setAttribute('aria-pressed', b.dataset.l === settings.level); } $('levelP').textContent = LEVELS[settings.level].about + (state === 'pause' && !settingsOnly ? ' Starts with your next flight.' : ''); };
 $('level').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; settings.level = b.dataset.l; saveSettings(); audio.play('tap'); paintLevel(); };
 const applySet = () => { for (const k of ['sound', 'music', 'voice']) audio.prefs[k] = settings[k]; audio.applyPrefs(); };
 for (const [id, k] of [['sSound', 'sound'], ['sMusic', 'music'], ['sVoice', 'voice'], ['sBuzz', 'buzz'], ['sPull', 'pull'], ['sGun', 'autogun'], ['sHelp', 'help'], ['sExp', 'expert'], ['sCock', 'cockpit']]) { $(id).checked = settings[k]; $(id).onchange = (e) => { settings[k] = e.target.checked; saveSettings(); applySet(); paintView(); }; }
@@ -217,12 +258,12 @@ const memo = {}; const set = (k, v, fn) => { if (memo[k] !== v) { memo[k] = v; f
 const hull = $('hull'), spRing = document.querySelector('#special .ring');
 function paintHud() {
   set('score', game.score, (v) => { $('score').textContent = num(v); if (v) $('score').animate([{ transform: 'scale(1.35)', color: '#ffd08a' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); });
-  set('time', Math.ceil(game.time), (v) => { $('time').textContent = `${(v / 60) | 0}:${String(v % 60).padStart(2, '0')}`; $('time').classList.toggle('low', v <= 20); });
+  set('time', game.D.free ? -1 : Math.ceil(game.time), (v) => { $('time').hidden = v < 0; $('time').textContent = `${(v / 60) | 0}:${String(v % 60).padStart(2, '0')}`; $('time').classList.toggle('low', v <= 20); });
   set('left', game.left(), (v) => ($('left').textContent = v));
   set('hull', Math.round(game.hull / game.hullMax * 100), (v) => { for (const e of hull.children) e.style.transform = `scaleX(${v / 100})`; hull.classList.toggle('low', v < 35); });
-  set('msl', game.msl, (v) => { $('mslN').textContent = v; $('missile').classList.toggle('none', !v); });
+  set('msl', game.D.free ? '∞' : game.msl, (v) => { $('mslN').textContent = v; $('missile').classList.toggle('none', !v); });
   for (const i of [0, 1]) set('rail' + i, Math.round(game.rails[i] * 20) / 20, (v) => $('rails').children[i].style.setProperty('--k', v));
-  set('sp', game.sp, (v) => { $('spN').textContent = v; $('special').style.opacity = v ? 1 : .45; }); set('spT', Math.round(game.spT * 50) * 2, (v) => (spRing.style.strokeDashoffset = 100 - v));
+  set('sp', game.D.free ? '∞' : game.sp, (v) => { $('spN').textContent = v; $('special').style.opacity = v ? 1 : .45; }); set('spT', Math.round(game.spT * 50) * 2, (v) => (spRing.style.strokeDashoffset = 100 - v));
   set('lock', game.locked && game.rails.some((r) => r >= 1), (v) => $('missile').classList.toggle('ready', v));
   set('boost', Math.round(game.boost * 50) / 50, (v) => ($('fuel').style.transform = `scaleY(${v})`));
   set('blk', game.boostLock, (v) => $('thr').classList.toggle('empty', v));
@@ -233,18 +274,20 @@ function paintOver() { set('cl', FLYING.includes(state) ? Math.round(game.cloud 
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr') });
 
 // ---------------------------------------------------------------- controller
-const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
+const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the jet'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
 function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, state === 'pause' && settingsOnly && k === 'B' ? 'Done' : t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Sky Ace in Steam.</span>' : ''; }
 initPad({ state: () => state, pause, view: toggleView, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, changed: () => { paintLegend(); if (coach) paintCoach(); } });
 $('dpad').innerHTML = Object.entries(ORDER_KEYS).map(([k, id]) => `<b data-o="${id}" class="d${k}">${{ attack: 'Attack mine', split: 'Free fire', cover: 'Cover me', form: 'Form up' }[id]}</b>`).join('') + '<svg viewBox="0 0 60 60"><path d="M21 3h18v18h18v18H39v18H21V39H3V21h18z"/></svg>';
 addEventListener('deck-update', (e) => { $('fresh').textContent = `Version ${e.detail} is ready. It starts the next time you open Sky Ace.`; $('fresh').hidden = false; });
-if (desktop) { $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
+if (desktop) { $('freeBtn').hidden = false; $('freeBtn').onclick = () => { audio.startAudio(); audio.play('buy'); setFree(!mode.free); wearAll(); pick = Math.min(save.stage, MISSIONS.length - 1); goMenu(); };
+  $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
 
 // ---------------------------------------------------------------- loop
 let last = performance.now(), slowMs = 16, frames = 0, hold = 0, wait = 600, before = 0, capped = false;
 function tick(dt) {
   if (state === 'pause' && !settingsOnly) return; if (game.menuSlow) dt *= .3;
   if (!debug || !window.bot || window.bot.off) readInput(); game.hitT -= dt; game.pro = settings.expert; game.coaching = coach > 0; game.step(dt); fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets); sky.material.uniforms.t.value += dt; world.update(game.t); sky.material.uniforms.fl.value = calm ? 0 : world.flash * .6; if (world.thunder !== rumble) { rumble = world.thunder; if (rumble && state !== 'menu') audio.play('thunder'); } radio.step(dt); if (game.inside && FLYING.includes(state)) { if (!seat.on || seat.cur !== seat.made[game.kind]) seat.show(game.kind); seat.update(game, cam, input, dt); } else if (seat.on) seat.hide();
+  dry(dt); if (state === 'paint') { if (pad.on && (pad.look.x || pad.look.y)) spin(pad.look.x * dt * 2.6, pad.look.y * dt * 1.6); if ((game.spun -= dt) < 0) game.turn += dt * .35; }
   if (title.visible) { titleT = Math.min(1, titleT + dt / 1.2); const e = (1 - titleT) ** 4; title.position.set(0, title.userData.y + e * 30 + Math.sin(game.t * .5) * .25, -58 - e * 420); title.rotation.set(-e * .9, Math.sin(game.t * .35) * .035, 0); title.material.opacity = Math.min(1, titleT * 4); }
   if (state === 'play') { paintHud(); cam.updateMatrixWorld(); hud.draw(game, cam, dirOf); if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = ''; if (coach && STEPS[coach - 1][2]()) { coach++; paintCoach(); } if (game.result && game.result !== 'win' && !ended && game.endT > 2) finish(); else if (game.result && !ended && game.endT > 3 && (!radio.q.length || game.endT > 16)) { if (radio.t <= 0 || game.endT > 16) finish(); } }
   paintOver(); audio.engine(state === 'play' && !game.dead, game.boosting, Math.min(1, Math.abs(game.g - 1) / 7), game.p.speed);
@@ -258,7 +301,7 @@ function frame(t) {
     if (before && slowMs > before * .94 && slowMs > 19) { dpr = c; capped = true; resize(); } else if (slowMs > 19 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < 17.6 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
   }
 }
-await goMenu(); if (debug) window.sa = { audio, pad, pollPad, get state() { return state; }, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;

@@ -8,6 +8,7 @@ export const JETS = {
   f15: { name: 'F-15C', nick: 'Eagle', cost: 3800, about: 'Built only to win dogfights. Quick, tough and full of missiles.', speed: 1.15, turn: 1.08, hull: 128, msl: 56, sp: 10, gun: 1.2 },
   su35: { name: 'Su-35S', nick: 'Flanker', cost: 4600, about: 'Strong engines and a very tight turn.', speed: 1.06, turn: 1.24, hull: 115, msl: 48, sp: 9, gun: 1.2 },
   su37: { name: 'Su-37', nick: 'Terminator', cost: 6000, about: 'Canards and swivelling nozzles. Nothing turns tighter.', speed: 1.08, turn: 1.36, hull: 118, msl: 50, sp: 10, gun: 1.2 },
+  f35: { name: 'F-35A', nick: 'Lightning II', cost: 6800, about: 'Hard to see and hard to lock on to, with room for plenty of special weapons.', speed: 1.02, turn: 1.1, hull: 130, msl: 48, sp: 14, gun: 1.3, stealth: .5 },
   f22: { name: 'F-22A', nick: 'Raptor', cost: 7500, about: 'Fast, agile, and enemies struggle to lock on to it.', speed: 1.18, turn: 1.2, hull: 135, msl: 54, sp: 12, gun: 1.25, stealth: .6 },
 };
 // Special weapons. n = targets at once, on = what they can hit, view = how far off the nose they can see (default .62), kind = how they fly (default: a missile).
@@ -26,6 +27,8 @@ export const WEAPONS = {
 };
 // How hard the enemy fights. react = seconds between enemy choices, hunt = how many come for you at once, evade = how often they shake off a missile, foes = enemy missiles in the air at once.
 export const LEVELS = {
+  // Free Play, on the Steam Deck: weapons and boost never run out, there is no clock, and nothing can bring you down.
+  free: { name: 'Free Play', about: 'Endless weapons, no clock, and nothing can bring you down.', free: true, hp: .5, hurt: .12, fire: .5, aim: .55, hunt: -1, evade: 0, foes: 1, seek: .75, extra: 0, wing: 1.2, heal: 6, lock: .35, time: 1, pay: 1 },
   easy: { name: 'Cadet', about: 'A gentle flight.', hp: 1, hurt: 1, fire: 1, aim: 1, hunt: 0, evade: 0, foes: 1, seek: 1.12, extra: 0, wing: 1, heal: 1, lock: 1, time: 1, pay: .8 },
   normal: { name: 'Fighter pilot', about: 'They dodge, hunt in packs and hit hard.', hp: 1.2, hurt: 1.2, fire: 1.2, aim: 1.4, hunt: 1, evade: .28, foes: 2, seek: 1.24, extra: 1, wing: .55, heal: .6, lock: 1.3, time: 1, pay: 1 },
   ace: { name: 'Ace', about: 'For pilots who never fly straight. Pays half as much again.', hp: 1.4, hurt: 1.35, fire: 1.35, aim: 1.7, hunt: 2, evade: .38, foes: 3, seek: 1.4, extra: 2, wing: .4, heal: .3, lock: 1.5, time: .9, pay: 1.5 },
@@ -225,10 +228,17 @@ export const lineKey = (who, text) => { let h = 5381; for (const c of who + text
 export function allLines() { const out = []; const add = (l) => l?.forEach((x) => out.push(x)); for (const m of MISSIONS) { add(m.open); m.waves.forEach((w) => add(w.say)); add(m.core); add(m.win); } for (const k of Object.values(KINDS)) { add(k.say); add(k.win); } ORDERS.forEach((o) => add(o.ack)); Object.values(CALLS).forEach(add); return out; }
 
 // ---------------------------------------------------------------- save game
-const KEY = 'sky-ace-save', store = globalThis.localStorage;
-export const save = Object.assign({ credits: 0, jets: ['f16'], weapons: ['amraam'], jet: 'f16', weapon: 'amraam', stage: 0, best: {}, rank: {}, flown: false, shop: {}, run: null, wars: 0, far: 0 }, JSON.parse(store?.getItem(KEY) || '{}'));
-if (!save.lands) { save.stage = [0, 1, 3, 6, 7, 8, 9][save.stage] ?? save.stage; save.lands = 1; }   // three missions joined the story in 3.4: keep everything that was open
-// jets and missiles bought in version 2 become their nearest real aircraft
-const OLD = { kestrel: 'f16', swift: 'f18', bastion: 'a10', nightjar: 'f22', dagger: 'amraam', swarm: 'phoenix', lance: 'maverick' }, up = (k) => OLD[k] || k;
-save.jets = [...new Set(save.jets.map(up))]; save.weapons = [...new Set(save.weapons.map(up))]; save.jet = up(save.jet); save.weapon = up(save.weapon);
-export const persist = () => store?.setItem(KEY, JSON.stringify(save));
+// Free Play keeps its own save beside the pilot's, so nothing done in one ever touches the other.
+const store = globalThis.localStorage, KEYS = { pilot: 'sky-ace-save', free: 'sky-ace-free' }, MODE = 'sky-ace-mode';
+export const mode = { free: !!globalThis.navigator?.userAgent?.includes('Electron') && store?.getItem(MODE) === 'free' };
+const OLD = { kestrel: 'f16', swift: 'f18', bastion: 'a10', nightjar: 'f22', dagger: 'amraam', swarm: 'phoenix', lance: 'maverick' }, up = (k) => OLD[k] || k;   // jets and missiles bought in version 2 become their nearest real aircraft
+function read() {
+  let x = {}; try { x = JSON.parse(store?.getItem(mode.free ? KEYS.free : KEYS.pilot) || '{}'); } catch {}
+  const s = Object.assign({ credits: 0, jets: ['f16'], weapons: ['amraam'], jet: 'f16', weapon: 'amraam', stage: 0, best: {}, rank: {}, flown: false, shop: {}, run: null, wars: 0, far: 0, paint: {} }, x);
+  if (mode.free) return Object.assign(s, { jets: Object.keys(JETS), weapons: Object.keys(WEAPONS), shop: Object.fromEntries(Object.keys(SHOP).map((k) => [k, shopMax(k)])), stage: MISSIONS.length, flown: true, lands: 1 });
+  if (!s.lands) { s.stage = [0, 1, 3, 6, 7, 8, 9][s.stage] ?? s.stage; s.lands = 1; }   // three missions joined the story in 3.4: keep everything that was open
+  s.jets = [...new Set(s.jets.map(up))]; s.weapons = [...new Set(s.weapons.map(up))]; s.jet = up(s.jet); s.weapon = up(s.weapon); return s;
+}
+export const save = read();
+export const persist = () => store?.setItem(mode.free ? KEYS.free : KEYS.pilot, JSON.stringify(save));
+export function setFree(on) { persist(); mode.free = on; store?.setItem(MODE, on ? 'free' : 'pilot'); for (const k of Object.keys(save)) delete save[k]; Object.assign(save, read()); }

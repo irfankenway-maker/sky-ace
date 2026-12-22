@@ -76,6 +76,7 @@ const bank = {
   arch: (t) => [784, 988, 1175].forEach((f, i) => tone(t + i * .07, .22, 'triangle', f, f, .16)),
   buy: (t) => [523, 784, 1047].forEach((f, i) => tone(t + i * .06, .25, 'triangle', f, f, .18)),
   no: (t) => tone(t, .15, 'triangle', 220, 160, .2),
+  spray: (t) => { nz(t, .55, 'highpass', 5200, 2600, .16, .7); nz(t + .02, .12, 'bandpass', 2600, 4200, .12, 2); },
   tap: (t) => tone(t, .06, 'triangle', 620, 420, .16),
 };
 export function play(name, vol = 1) { if (ac && ac.state === 'running' && prefs.sound) bank[name](now(), vol); }

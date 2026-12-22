@@ -24,9 +24,9 @@ export function initPad(o) {
 // ---- menus: the stick or D-pad moves to the nearest button in that direction
 const seen = (e) => !e.disabled && e.offsetParent !== null, items = () => { const s = $(ui.state()); return s ? [...s.querySelectorAll('button,input')].filter(seen) : []; };
 const keyOf = (e) => e.id || ['i', 'k', 'id', 'tab'].map((k) => e.dataset[k] ?? '').join(':');
-const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#racks div:not(#tabs) .sel', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', end: '#retry' };
+const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#racks div:not(#tabs) .sel', paint: '#pics .sel,#pics button', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', end: '#retry' };
 function focus(e) { if (!e) return; key = keyOf(e); e.focus({ preventScroll: true }); }
-function focusFirst() { const s = $(ui.state()); if (!s || !pad.on) return; const l = items(), sel = FIRST[ui.state()]; focus(l.find((e) => e.matches(sel?.split(',')[0] ? sel : '*')) || l[0]); }
+function focusFirst() { const s = $(ui.state()); if (!s || !pad.on) return; const l = items(), sel = FIRST[ui.state()]; focus((sel || '*').split(',').map((q) => l.find((e) => e.matches(q))).find(Boolean) || l[0]); }
 function current() { const l = items(), a = document.activeElement; if (l.includes(a)) return a; const same = l.find((e) => keyOf(e) === key); if (same) { same.focus({ preventScroll: true }); return same; } focusFirst(); return document.activeElement; }
 function move([dx, dy]) {
   const from = current(); if (!from?.getBoundingClientRect) return; if (from.type === 'range' && dx) { from.value = +from.value + dx * from.step; from.dispatchEvent(new Event('input')); return ui.tap(); }
@@ -44,6 +44,7 @@ function menus(s, dt) {
   if (d !== dir) { dir = d; rep = .36; if (d) move(DIRS[d]); } else if (d && (rep -= dt) <= 0) { rep = .11; move(DIRS[d]); }
   const hit = (k) => now[k] && !was[k];
   if (hit(A)) press(); else if (hit(B)) { if (st === 'pause') $('resume').click(); else $(st)?.querySelector('.back')?.click(); } else if (hit(START)) { if (st === 'pause') $('resume').click(); else if (st === 'menu') $('go').click(); }
+  else if (st === 'hangar' && hit(Y) && !$('toPaint').hidden) $('toPaint').click(); else if (st === 'paint' && hit(X)) $('luck').click(); else if (st === 'paint' && (hit(L1) || hit(R1))) { [...$('ptabs').children].find((e) => !e.classList.contains('on')).click(); key = ''; focusFirst(); }
   else if (st === 'hangar' && (hit(L1) || hit(R1))) { const t = [...$('tabs').children], i = t.findIndex((e) => e.classList.contains('on')); t[(i + (hit(R1) ? 1 : t.length - 1)) % t.length].click(); key = ''; focusFirst(); }
 }
 // ---- flying
@@ -59,5 +60,5 @@ export function pollPad(dt) {
   if (!pad.seen) { pad.seen = true; ui.changed(); } was = now; now = s.b.map((v) => v > .5);
   if (!pad.on && (now.some((v, i) => v && !was[i]) || Math.hypot(...s.l) > .5)) { setMode(true); ui.wake(); }
   if (!pad.on) return; if (now.some((v, i) => v && !was[i])) ui.wake();
-  if (ui.state() === 'play') fly(s, dt); else { stick.x = stick.y = pad.look.x = pad.look.y = 0; for (const k in held) held[k] = false; menus(s, dt); }
+  if (ui.state() === 'play') fly(s, dt); else { stick.x = stick.y = 0; pad.look.x = ui.state() === 'paint' ? s.r[0] : 0; pad.look.y = ui.state() === 'paint' ? s.r[1] : 0; for (const k in held) held[k] = false; menus(s, dt); }
 }

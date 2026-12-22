@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PAINT, MARK, tag, painted } from './paint.js';
 
 // Everything here is built from vertices in code. Forward is -Z.
 export const colorize = (g, hex) => {
@@ -112,6 +113,14 @@ const FRAMES = {
     loft([{ z: -11, y: 0, w: .06, h: .05 }, { z: -8.4, y: .1, w: .75, h: .5 }, { z: -4.4, y: .2, w: 1.35, h: .95 }, { z: 0, y: .15, w: 2.1, h: 1 }, { z: 4.4, y: .1, w: 2.1, h: .85 }, { z: 6.6, y: .1, w: 1.7, h: .5 }], C, 6), bubble(-5, 1, 1.15, '#6b3b1c'),
     ...both(loft([{ z: -3.9, y: -.15, w: .55, h: .62 }, { z: -2, y: -.1, w: .75, h: .72 }, { z: 3, y: 0, w: .8, h: .7 }], C, 4, 1.65)), ...both(loft([{ z: -4.05, y: -.15, w: .43, h: .5 }, { z: -3.85, y: -.15, w: .43, h: .5 }], K0, 4, 1.65)), ...both(loft([{ z: 6, y: .1, w: .7, h: .46 }, { z: 7.8, y: .1, w: .6, h: .3 }], DARK, 4, .85)),
     ...wing(1.7, .1, -2.4, 5, 6.8, .02, 2, 3.3, C, .24), ...wing(2.2, .22, 3.9, 4.9, 6.4, .1, 3, 3.6, D, .14), ...wing(1.8, .05, 5, 8, 5, .02, 7, 8.6, C, .15), ...fin(1.7, 3, .6, 3.7, 2.4, 6.6, 4.8, 7, C, S), ...wing(1.3, .3, -4.4, -2, 1.9, .2, -2.4, -1.6, D, .1)] },
+  // F-35A: one big engine, a short deep body, bumps in place of splitter plates at the intakes, canted fins, weapons kept inside
+  f35: { engines: [[0, .1, 7.5]], tip: [5.95, .02, 3.1], fr: .92, build: (C, S, D) => [
+    loft([{ z: -9.8, y: -.12, w: .05, h: .04 }, { z: -8, y: 0, w: .72, h: .46 }, { z: -5, y: .16, w: 1.22, h: .9 }, { z: -2.4, y: .2, w: 1.7, h: 1.12 }, { z: 2.4, y: .16, w: 1.9, h: 1.12 }, { z: 5.2, y: .12, w: 1.45, h: 1 }], C, 6), loft([{ z: -9.9, y: -.12, w: .04, h: .03 }, { z: -8.6, y: -.04, w: .54, h: .35 }], D, 6), bubble(-4.2, 1.06, 1.02, '#6b451c'),
+    loft([{ z: -2.8, y: 1.12, w: .46, h: .4 }, { z: .6, y: 1.12, w: .66, h: .42 }, { z: 4.8, y: .86, w: .6, h: .34 }], C, 6), loft([{ z: -8.1, y: -.62, w: .06, h: .05 }, { z: -7.5, y: -.56, w: .2, h: .17 }, { z: -6.8, y: -.5, w: .22, h: .14 }], GLASS, 6),
+    ...both(loft([{ z: -4.1, y: -.08, w: .5, h: .72 }, { z: -2.6, y: -.06, w: .72, h: .86 }, { z: 2, y: 0, w: .7, h: .8 }, { z: 5, y: .05, w: .4, h: .55 }], C, 4, 1.5)), ...both(loft([{ z: -4.25, y: -.08, w: .4, h: .6 }, { z: -4.02, y: -.08, w: .4, h: .6 }], K0, 4, 1.52)), ...both(loft([{ z: -5, y: .06, w: .05, h: .1 }, { z: -4.1, y: .02, w: .3, h: .42 }, { z: -3.4, y: .02, w: .3, h: .4 }], C, 6, 1.06)),
+    loft([{ z: 4.7, y: .1, w: 1.16, h: 1.06 }, { z: 6.4, y: .1, w: 1.06, h: 1.02 }], '#4a4858', 12), loft([{ z: 6.3, y: .1, w: 1.02, h: .98 }, { z: 7.7, y: .1, w: .82, h: .8 }], DARK, 12),
+    ...wing(1.7, .1, -2.1, 4.3, 5.9, .02, 1.7, 3.3, C, .26), ...wing(2, .24, 3.2, 4.25, 5.6, .1, 2.7, 3.45, D, .13), ...wing(1.1, .36, -5, -2, 1.95, .24, -2.5, -1.4, C, .1), ...wing(1.5, .02, 4.4, 7.3, 4.5, -.04, 6.3, 8.1, C, .16),
+    ...fin(1.45, 2.65, .7, 3.7, 2.9, 6.2, 5.2, 6.9, C, S), ...wing(5.55, .06, 1.42, 3.36, 5.98, .03, 1.76, 3.3, S, .07)] },
   // MiG-21: a tube with a cone in the nose, small delta, one tall fin
   mig21: { engines: [[0, 0, 7.2]], tip: [4.6, 0, 3.8], fr: .74, build: (C, S, D) => [
     loft([{ z: -9.6, y: 0, w: .04, h: .04 }, { z: -8, y: 0, w: .42, h: .42 }], S), loft([{ z: -8.3, y: 0, w: .68, h: .68 }, { z: -5.4, y: 0, w: .98, h: .98 }, { z: 2, y: .02, w: 1.08, h: 1.08 }, { z: 6.4, y: 0, w: .92, h: .92 }], C, 10), bubble(-4.8, .9, .85), loft([{ z: -3.2, y: .95, w: .4, h: .4 }, { z: 2.4, y: .95, w: .42, h: .42 }, { z: 5, y: .7, w: .3, h: .3 }], C, 6), ...nozzle(0, 0, 7.3, .74),
@@ -133,21 +142,15 @@ const FRAMES = {
     ...[[4.6, -4], [9, -1.2]].flatMap(([x, z]) => both(loft([{ z: z - 2.6, y: .55, w: .2, h: .2 }, { z: z - 1.8, y: .55, w: .62, h: .62 }, { z: z + 3.6, y: .6, w: .5, h: .5 }, { z: z + 5, y: .7, w: .2, h: .2 }], D, 8, x))), ...wing(.4, 1, 10.4, 13.4, 5.2, 1.1, 13.4, 14.8, C, .16), ...fin(0, 0, 1, 6.4, 8.6, 13.6, 13.4, 15.2, C, S)] },
 };
 function pods(x) { return [...both(loft([{ z: -.6, y: -.62, w: .04, h: .04 }, { z: .3, y: -.62, w: .2, h: .2 }, { z: 3.6, y: -.62, w: .2, h: .2 }], '#e9e4de', 6, x)), ...both(blade([x, -.45, 1], [x, -.45, 3], [x, -.05, 1.3], [x, -.05, 3], .08, STEEL, [1, 0, 0]))]; }
-// [body, accent, trim]
-const PAINT = {
-  f16: ['#c9ced6', '#f26b2e', '#8b93a3'], f18: ['#b4bdc9', '#f26b2e', '#76808f'], a10: ['#8f9684', '#f26b2e', '#5f665a'], f14: ['#d6d5cf', '#f26b2e', '#7d8494'], su35: ['#8fb3cf', '#f26b2e', '#4a6f94'], f22: ['#8c95a8', '#f26b2e', '#6a7288'],
-  f15: ['#b9c2ce', '#c92a3a', '#3c4963'], su37: ['#5b6372', '#f6b41e', '#343946'],   // the two aces' jets: silver with red chevrons, slate with amber bands
-  rook: ['#9aa5b8', '#e8c14a', '#4e5870'], juno: ['#dcd6d8', '#d8447e', '#8a7486'], brick: ['#a89f8c', '#4fae8a', '#6a6455'],
-  mig21: ['#b9b4a4', '#c8322c', '#6f6a60'], mig29: ['#6f7f78', '#c8322c', '#4a5752'], su27: ['#7f9cc0', '#c8322c', '#3f5a80'], su57: ['#17161f', '#f4f1ea', '#2a2836'], tu95: ['#c4c6cc', '#c8322c', '#565a68'],
-};
 const PLANE = { su35: 'su27', su37: 'su27' }, FOES = { mig21: 1.65, mig29: 1.7, su27: 1.65, su57: 1.7, tu95: 2.3 };
 const geo = {};
-const skin = (kind, paint, inside) => { const k = kind + paint + (inside ? '-in' : ''); if (!geo[k]) { bare = !!inside; geo[k] = mergeGeometries(FRAMES[PLANE[kind] || kind].build(...PAINT[paint], kind === 'su37')); bare = false; } return geo[k]; };
+// own = a jet the player flies. Its geometry only marks which paint goes where, and the paint shop's shader does the rest.
+const skin = (kind, paint, inside, own) => { const k = kind + paint + (inside ? '-in' : ''); if (!geo[k]) { bare = !!inside; geo[k] = mergeGeometries(FRAMES[PLANE[kind] || kind].build(...(own ? MARK : PAINT[paint]), kind === 'su37')); if (own) tag(geo[k]); bare = false; } return geo[k]; };
 
 export function makeJet(kind = 'f16', paint = kind, inside = false) {
-  const F = FRAMES[PLANE[kind] || kind], g = new THREE.Group(), mat = bodyMat(), u = g.userData; mat.emissive.set('#3a2c40'); mat.emissiveIntensity = .5;
-  g.add(new THREE.Mesh(skin(kind, paint, inside), mat));
-  if (F.swing) { const w = mergeGeometries(F.wing(...PAINT[paint])); u.swing = [w, mirror(w)].map((q, i) => { const m = new THREE.Mesh(q, mat); m.position.set(F.swing[0] * (i ? -1 : 1), F.swing[1], F.swing[2]); g.add(m); return m; }); }
+  const F = FRAMES[PLANE[kind] || kind], own = paint === kind, g = new THREE.Group(), mat = own ? painted(kind, bodyMat()) : bodyMat(), u = g.userData; mat.emissive.set('#3a2c40'); mat.emissiveIntensity = .5;
+  g.add(new THREE.Mesh(skin(kind, paint, inside, own), mat));
+  if (F.swing) { const w = mergeGeometries(F.wing(...(own ? MARK : PAINT[paint]))); u.swing = [w, mirror(w)].map((q, i) => { if (own) tag(q, F.swing[0] * (i ? -1 : 1), F.swing[1], F.swing[2]); const m = new THREE.Mesh(q, mat); m.position.set(F.swing[0] * (i ? -1 : 1), F.swing[1], F.swing[2]); g.add(m); return m; }); }
   const at = F.engines.flatMap(([x, y, z]) => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]));
   u.flames = [...at.map((e) => flame('#ff9a4a', ...e, F.fr, 4.2)), ...at.map((e) => flame('#fff0c8', ...e, F.fr * .57, 2.2))]; u.outer = at.length;
   u.glows = at.map(([x, y, z]) => glow('#ff8a3c', 4, x, y, z + .5)); g.add(...u.flames, ...u.glows);

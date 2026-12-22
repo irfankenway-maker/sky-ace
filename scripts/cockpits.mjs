@@ -1,7 +1,7 @@
 // Pictures from every pilot's seat. Usage: node scripts/cockpits.mjs [jets] [mission] [look: 0 ahead, 1 left, 2 back, 3 down] [deck]
 import { createRequire } from 'node:module'; import fs from 'node:fs'; const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
-fs.mkdirSync('shots', { recursive: true }); const jets = (process.argv[2] || 'f16,f18,a10,f14,f15,su35,su37,f22').split(','), m = +(process.argv[3] || 2), look = +(process.argv[4] || 0), deck = !!process.argv[5];
+fs.mkdirSync('shots', { recursive: true }); const jets = (process.argv[2] || 'f16,f18,a10,f14,f15,su35,su37,f35,f22').split(','), m = +(process.argv[3] || 2), look = +(process.argv[4] || 0), deck = !!process.argv[5];
 const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let j = 0;
 await Promise.all([0, 1, 2, 3].map(async () => {
   const p = await b.newPage({ viewport: deck ? { width: 848, height: 530 } : { width: 832, height: 384 }, deviceScaleFactor: 1.5, hasTouch: !deck }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver') && console.log(m.text().slice(0, 900)));

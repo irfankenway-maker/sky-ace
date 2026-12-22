@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Sky Ace</title>
-<meta name="description" content="Fly with Halcyon squadron. Nine missions, eight real jets, and a war that is different every time.">
+<meta name="description" content="Fly with Halcyon squadron. Nine missions, nine real jets, and a war that is different every time.">
 <meta name="theme-color" content="#241a3d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -45,7 +45,7 @@
   <p id="pitch"></p>
   <p class="purse" id="purse1"></p>
   <p id="fresh" role="status" hidden></p>
-  <div class="acts"><button id="war" class="big alt">Long War</button><button id="go" class="big">Fly</button><div class="row"><button id="install" class="txt" hidden>Install app</button><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="quitGame" class="txt" hidden>Quit</button></div></div>
+  <div class="acts"><button id="war" class="big alt">Long War</button><button id="go" class="big">Fly</button><div class="row"><button id="install" class="txt" hidden>Install app</button><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="freeBtn" class="txt" hidden></button><button id="quitGame" class="txt" hidden>Quit</button></div></div>
 </main>
 
 <section id="map" class="screen dim2" hidden aria-labelledby="mapT">
@@ -61,8 +61,20 @@
 
 <section id="hangar" class="screen" hidden aria-labelledby="hangT">
   <div id="racks"><div id="tabs"><button data-tab="jet">Jets</button><button data-tab="wep">Weapons</button><button data-tab="shop">Upgrades</button></div><div id="jets" role="group" aria-label="Jets"></div><div id="weps" role="group" aria-label="Weapons"></div><div id="shops" role="group" aria-label="Upgrades"></div><button class="txt back" id="hangBack">Back</button></div>
-  <div id="spec"><h2 id="hangT"></h2><p id="hangP"></p><dl id="bars"></dl><p id="hangNext"></p><button id="take" class="big"></button></div>
+  <div id="spec"><h2 id="hangT"></h2><p id="hangP"></p><dl id="bars"></dl><p id="hangNext"></p><div id="deal"><button id="toPaint" aria-label="Paint this jet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.700 3.300c-1.100-1.100-2.400-.8-3.500.2L9.400 10.900l3.700 3.700 7.400-7.800c1-1.100 1.300-2.400.2-3.500zM8 12.100c-2.300.1-3.800 1.600-4.100 3.700-.2 1.700-.8 2.900-1.900 3.700 3.800 1.500 9.500.6 9.700-3.700z"/></svg><span>Paint</span></button><button id="take" class="big"></button></div></div>
   <p class="purse" id="purse2"></p>
+</section>
+
+<section id="paint" class="screen" hidden aria-labelledby="paintT">
+  <div id="turn" aria-hidden="true"></div>
+  <div id="coats"><div id="ptabs"><button data-tab="s">Schemes</button><button data-tab="p">Patterns</button></div><div id="pics" role="group" aria-label="Schemes and patterns"></div><button class="txt back" id="paintBack">Back</button></div>
+  <div id="mix"><h2 id="paintT"></h2>
+    <div id="parts" role="group" aria-label="Part to colour"></div>
+    <div id="inks" role="group" aria-label="Colours"></div>
+    <div id="blend" hidden><label><span>Colour</span><input type="range" id="bH" min="0" max="360" step="6"></label><label><span>Strength</span><input type="range" id="bS" min="0" max="100" step="4"></label><label><span>Light</span><input type="range" id="bL" min="4" max="96" step="4"></label></div>
+    <div id="coatRow"><button id="blendBtn" aria-pressed="false">Mix my own</button><span id="fins" role="group" aria-label="Finish"></span></div>
+    <div id="paintActs"><button id="luck" class="txt">Surprise me</button><button id="paintDone" class="big">Done</button></div>
+  </div>
 </section>
 
 <section id="run" class="screen dim2" hidden aria-labelledby="runT">

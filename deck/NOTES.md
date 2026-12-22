@@ -13,6 +13,10 @@ The game updates itself. When it is online it downloads the newest version while
 
 The game puts its own pictures in your Steam library when it opens: the cover, the wide cover, the banner and the logo. Restart Steam once if you still see the old ones.
 
+## Free Play
+
+Choose **Free Play** on the main menu for relaxed flying: every jet, weapon, mission and upgrade is open, missiles and boost never run out, there is no clock, and nothing can bring you down. It has its own save. Choose **Leave Free Play** and your own progress is just as you left it.
+
 ## Controls
 
 | Button | In flight |
@@ -26,3 +30,5 @@ The game puts its own pictures in your Steam library when it opens: the cover, t
 | A | Guns (they also fire by themselves) |
 | D-pad | Squadron: up attack my target, left free fire, right cover me, down form up |
 | Start | Pause |
+
+In the hangar, Y opens the paint shop for the jet you are looking at. There, the right stick turns the jet and X paints a surprise.

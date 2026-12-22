@@ -33,6 +33,9 @@ const COCKPITS = {
     dials: [['ias', -.17, -.285, .031], ['alt', -.17, -.355, .031], ['vvi', .17, -.285, .031], ['aoa', .17, -.355, .031], ['rpm', .25, -.29, .026], ['rpm', .31, -.29, .026], ['clock', -.25, -.29, .026], ['g', -.31, -.29, .026], ['fuel', .345, -.07, .028], ['ftit', -.345, -.07, .028]] },
   // F-22A: one large centre display, three more around it, two small ones up front, no round dials, no canopy bow
   f22: { clean: 1, eye: [-5, 1.6], pt: 0.325, W: .43, sill: -.25, wall: '#51565e', panel: '#343840', side: true, hud: [.17, .13], ped: .24, gold: true, scr: [['map', 0, -.215, .215, .215], ['radar', -.225, -.195, .17, .17], ['stores', .225, -.195, .17, .17], ['engine', 0, -.41, .165, .165], ['ufc', -.135, -.05, .1, .075], ['rwr', .135, -.05, .1, .075]], pads: [[0, -.05, .15, .07, 5, 4]], dials: [] },
+  // F-35A: one touch screen 20 inches wide across the whole panel, a small standby display under it, a side stick, almost no switches.
+  // There is no head-up display: the real jet draws its symbols inside the pilot's helmet. The canopy bow sits well forward.
+  f35: { clean: 2, eye: [-4.15, 1.5], pt: 0.298, W: .43, sill: -.25, wall: '#50565f', panel: '#2b2e35', bow: 1.35, plain: true, side: true, hud: null, ped: .2, gold: true, scr: [['wideL', -.155, -.142, .31, .238], ['wideR', .155, -.142, .31, .238], ['att', 0, -.35, .1, .085]], pads: [], dials: [] },
 };
 // kind: [label, lowest, highest, start angle, sweep, colour of the last part, numbers shown]
 const FACES = {
@@ -74,11 +77,11 @@ function build(kind) {
   for (const s of [-1, 1]) inst.push(box(s * (W - .012), -H / 2, .004, .012, H, .012, K.wall));
   const Z = (x, y) => (Math.abs(x) < K.ped / 2 && y < -K.pt ? .045 : 0), scr = [];
   K.scr.forEach(([page, x, y, w, h, mono]) => {
-    const z = Z(x, y), round = page === 'rwr' && w === h, dep = .016; if (round) inst.push(cyl(x, y, z, w / 2, .012, INK, 18), ring(x, y, z, w * .43, w * .1, .02, '#23262d', 18)); else {
+    const z = Z(x, y), round = page === 'rwr' && w === h, wide = page.startsWith('wide'), dep = .016; if (wide) inst.push(box(x + Math.sign(x) * .004, y, z + dep / 2 - .001, w + .008, h + .018, dep, '#14161b')); else if (round) inst.push(cyl(x, y, z, w / 2, .012, INK, 18), ring(x, y, z, w * .43, w * .1, .02, '#23262d', 18)); else {
       inst.push(box(x, y, z + dep / 2, w, h, dep, '#1d2026'), box(x, y + h * .485, z + dep, w * .98, h * .03, .006, '#2c3038'), box(x, y - h * .485, z + dep, w * .98, h * .03, .006, '#2c3038'));
       const n = page === 'ufc' ? 0 : w > .25 ? 7 : 5, b = Math.min(w, h) * .055; for (let i = 0; i < n; i++) { const t = (i + 1) / (n + 1) - .5; for (const s of [-1, 1]) inst.push(box(x + t * w * .92, y + s * h * .455, z + dep + .002, b, b, .005, '#8d949e'), box(x + s * w * .46, y + t * h * .92, z + dep + .002, b, b, .005, '#8d949e')); }
     }
-    const iw = round ? w * .86 : page === 'ufc' ? w * .92 : w * .84, ih = round ? h * .86 : page === 'ufc' ? h * .9 : h - w * .16, res = page === 'ufc' ? 160 : 256, c = document.createElement('canvas'); c.width = Math.round(res * Math.max(1, iw / ih)); c.height = Math.round(res * Math.max(1, ih / iw)); if (c.width > 340) { c.height = Math.round(c.height * 340 / c.width); c.width = 340; }
+    const iw = wide ? w : round ? w * .86 : page === 'ufc' ? w * .92 : w * .84, ih = wide ? h : round ? h * .86 : page === 'ufc' ? h * .9 : h - w * .16, res = page === 'ufc' ? 160 : 256, c = document.createElement('canvas'); c.width = Math.round(res * Math.max(1, iw / ih)); c.height = Math.round(res * Math.max(1, ih / iw)); const top = wide ? 520 : 340; if (c.width > top || wide) { c.height = Math.round(c.height * top / c.width); c.width = top; }
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.generateMipmaps = false; tx.minFilter = THREE.LinearFilter; const m = new THREE.Mesh(round ? new THREE.CircleGeometry(iw / 2, 24) : new THREE.PlaneGeometry(iw, ih), new THREE.MeshBasicMaterial({ map: tx, fog: false })); m.position.set(x, y, z + dep + (round ? -.002 : .001)); scr.push({ page, x: c.getContext('2d'), w: c.width, h: c.height, tx, m, mono: mono || K.mono, round });
   });
   for (const [x, y, w, h, nx, ny] of K.pads) { const z = Z(x, y) + (y > -.06 && w > .1 ? .03 : .008); inst.push(box(x, y, z / 2 + .004, w, h, z + .008, '#2a2d34')); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) inst.push(box(x + ((i + .5) / nx - .5) * w * .92, y + ((j + .5) / ny - .5) * h * .88, z + .012, w / nx * .68, h / ny * .62, .008, (i + j * 3) % 7 === 3 ? '#d8a23a' : '#767d88')); }
@@ -100,15 +103,15 @@ function build(kind) {
   }
   // switches, screws and lights that fill the panel
   const free = (x, y) => ![...K.scr.map(([, a, b, w, h]) => [a, b, w / 2, h / 2]), ...K.dials.map(([, a, b, r]) => [a, b, r * 1.15, r * 1.15]), ...K.pads.map(([a, b, w, h]) => [a, b, w / 2, h / 2]), ...(K.adi ? [[K.adi[0], K.adi[1], K.adi[2] * 1.2, K.adi[2] * 1.2]] : [])].some(([a, b, w, h]) => Math.abs(x - a) < w + .012 && Math.abs(y - b) < h + .012);
-  for (let y = -.03, n = 0; y > -H + .02; y -= .03) for (let x = -W + .035; x < W - .03; x += .032, n++) if (free(x, y) && !(K.clean && (n * 7) % 5 > 1)) { const z = Z(x, y); if (n % 3 === 0) inst.push(cyl(x, y, z, .0075, .012, INK, 8, .006), box(x, y + .003, z + .013, .002, .007, .002, SW)); else if (n % 3 === 1) inst.push(box(x, y, z + .002, .014, .02, .004, INK), box(x, y + .003, z + .01, .004, .005, .016, SW, -.6)); else inst.push(box(x, y, z + .002, .018, .008, .004, INK)); }
+  for (let y = -.03, n = 0; y > -H + .02; y -= .03) for (let x = -W + .035; x < W - .03; x += .032, n++) if (free(x, y) && !(K.clean && (n * 7) % 5 > (K.clean > 1 ? -1 : 1))) { const z = Z(x, y); if (n % 3 === 0) inst.push(cyl(x, y, z, .0075, .012, INK, 8, .006), box(x, y + .003, z + .013, .002, .007, .002, SW)); else if (n % 3 === 1) inst.push(box(x, y, z + .002, .014, .02, .004, INK), box(x, y + .003, z + .01, .004, .005, .016, SW, -.6)); else inst.push(box(x, y, z + .002, .018, .008, .004, INK)); }
   const panel = mergeGeometries(inst); panel.applyMatrix4(T); P.push(panel); for (const s of scr) { s.m.updateMatrix(); s.m.applyMatrix4(T); g.add(s.m); }
 
   // ---- glare shield: a dark hood over the panel, highest in the middle
   const zf = -1.02, zb = -.685, hood = '#24262d', xs = [-W - .02, -W * .62, -.13, .13, W * .62, W + .02], ys = [-.196, -.18, -.163, -.163, -.18, -.196]; for (let i = 0; i < 5; i++) P.push(quadG([[xs[i], ys[i], zb], [xs[i + 1], ys[i + 1], zb], [xs[i + 1] * .8, ys[i + 1] - .03, zf], [xs[i] * .8, ys[i] - .03, zf]], i === 2 ? '#1f2127' : hood), quadG([[xs[i], ys[i], zb], [xs[i + 1], ys[i + 1], zb], [xs[i + 1], ys[i + 1] - .022, zb - .004], [xs[i], ys[i] - .022, zb - .004]], '#33363f'));
   // ---- head-up display: projector, posts and one or two sloping glass plates
-  const [hw, hh] = K.hud, glassMat = new THREE.MeshPhongMaterial({ color: '#1b3527', specular: '#cfeedd', shininess: 90, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), glass = [], zh = -.8, y0 = -.082;
-  P.push(box(0, -.168, zh + .03, hw * .8, .05, .16, '#2b2e36'), box(0, -.142, zh + .02, hw * .5, .008, .09, '#0c1410')); for (const s of [-1, 1]) P.push(beam([s * hw / 2, -.175, zh + .06], [s * hw / 2, y0 + hh * .7, zh + .012], .006, .016, '#30343c'), beam([s * hw / 2, -.16, zh - .03], [s * hw / 2, y0 + hh, zh + .055], .006, .014, '#30343c'));
-  const plate = (dz, k) => { const q = new THREE.PlaneGeometry(hw, hh * k).rotateX(.5).translate(0, y0 + hh * k * .46, zh + dz); q.deleteAttribute('uv'); return q; }; glass.push(plate(0, 1)); if (K.twin) { glass.push(plate(.06, .8)); P.push(beam([-hw / 2, y0 + hh * .93, zh + .04], [hw / 2, y0 + hh * .93, zh + .04], .005, .006, '#30343c')); }
+  const [hw, hh] = K.hud || [.17, 0], glassMat = new THREE.MeshPhongMaterial({ color: '#1b3527', specular: '#cfeedd', shininess: 90, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), glass = [], zh = -.8, y0 = -.082;
+  if (K.hud) P.push(box(0, -.168, zh + .03, hw * .8, .05, .16, '#2b2e36'), box(0, -.142, zh + .02, hw * .5, .008, .09, '#0c1410')); if (K.hud) for (const s of [-1, 1]) P.push(beam([s * hw / 2, -.175, zh + .06], [s * hw / 2, y0 + hh * .7, zh + .012], .006, .016, '#30343c'), beam([s * hw / 2, -.16, zh - .03], [s * hw / 2, y0 + hh, zh + .055], .006, .014, '#30343c'));
+  const plate = (dz, k) => { const q = new THREE.PlaneGeometry(hw, hh * k).rotateX(.5).translate(0, y0 + hh * k * .46, zh + dz); q.deleteAttribute('uv'); return q; }; if (K.hud) glass.push(plate(0, 1)); if (K.twin) { glass.push(plate(.06, .8)); P.push(beam([-hw / 2, y0 + hh * .93, zh + .04], [hw / 2, y0 + hh * .93, zh + .04], .005, .006, '#30343c')); }
   if (K.irst) P.push(loft([{ z: -1.5, y: -.21, w: .02, h: .02 }, { z: -1.44, y: -.2, w: .055, h: .055 }, { z: -1.34, y: -.22, w: .05, h: .05 }], '#1b2a4a', 8, .16));   // the infrared ball ahead of a Flanker's windscreen
 
   // ---- walls, sills, side consoles, floor
@@ -125,13 +128,13 @@ function build(kind) {
 
   // ---- canopy frame. An arch in front of the pilot with mirrors, or a clean bubble
   const FR = '#3a3e47'; if (K.bow) {
-    const k = .032 * K.bow, a = [[W + .015, sy, -.62], [W * .99, -.02, -.57], [W * .8, .2, -.5], [W * .42, .33, -.44], [0, .37, -.42]]; for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) P.push(beam([s * a[i][0], ...a[i].slice(1)], [s * a[i + 1][0], ...a[i + 1].slice(1)], k, k * 1.25, FR)); P.push(box(s * W * .66, .235, -.45, .085, .05, .015, '#23262d', .2, s * -.35, s * -.5), box(s * W * .66, .234, -.441, .073, .038, .004, '#a9c4de', .2, s * -.35, s * -.5), box(s * (W * .99 - .012), -.02, -.545, .016, .07, .03, '#d8dbe0')); } P.push(box(0, .335, -.4, .12, .04, .015, '#23262d', .3), box(0, .334, -.391, .106, .03, .004, '#a9c4de', .3));
+    const k = .032 * K.bow, a = [[W + .015, sy, -.62], [W * .99, -.02, -.57], [W * .8, .2, -.5], [W * .42, .33, -.44], [0, .37, -.42]]; for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) P.push(beam([s * a[i][0], ...a[i].slice(1)], [s * a[i + 1][0], ...a[i + 1].slice(1)], k, k * 1.25, FR)); if (!K.plain) P.push(box(s * W * .66, .235, -.45, .085, .05, .015, '#23262d', .2, s * -.35, s * -.5), box(s * W * .66, .234, -.441, .073, .038, .004, '#a9c4de', .2, s * -.35, s * -.5), box(s * (W * .99 - .012), -.02, -.545, .016, .07, .03, '#d8dbe0')); } if (!K.plain) P.push(box(0, .335, -.4, .12, .04, .015, '#23262d', .3), box(0, .334, -.391, .106, .03, .004, '#a9c4de', .3));
   } else for (const s of [-1, 1]) P.push(beam([s * (W + .02), sy, .5], [s * W * .7, .3, .56], .04, .04, FR), beam([s * W * .7, .3, .56], [0, .42, .58], .04, .04, FR));
   if (K.posts) for (const s of [-1, 1]) P.push(beam([s * .26, -.21, -1.05], [s * .2, .3, -.47], .02, .03, FR));
   // the glass itself only shows as moving glints of light
   const shell = [], R = (z, w, h) => Array.from({ length: 9 }, (_, i) => { const a = Math.PI * i / 8; return [Math.cos(a) * w, sy + .02 + Math.sin(a) * h, z]; }), S = [R(-1.5, .12, .06), R(-1.05, W * .82, .36), R(-.5, W * 1.08, .66), R(.2, W * 1.1, .74), R(.9, W * .8, .5)]; for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) shell.push(quadG([S[i][j], S[i][j + 1], S[i + 1][j + 1], S[i + 1][j]], '#ffffff'));
   const canopy = new THREE.Mesh(mergeGeometries(shell), new THREE.MeshPhongMaterial({ color: K.gold ? '#2a1a06' : '#05070a', specular: K.gold ? '#c08a40' : '#8a94a2', shininess: 26, flatShading: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); canopy.renderOrder = 5;
-  const plates = new THREE.Mesh(mergeGeometries(glass), glassMat); plates.renderOrder = 4;
+  const plates = new THREE.Mesh(glass.length ? mergeGeometries(glass) : new THREE.BufferGeometry(), glassMat); plates.visible = !!glass.length; plates.renderOrder = 4;
 
   // ---- stick and throttle move with your input, and the pilot's hands move with them
   const stick = new THREE.Group(), sx = K.side ? W - .1 : 0, base = K.side ? [sx, -.46, -.3] : [0, -.68, -.36], top = K.side ? .1 : .27; stick.position.set(...base);
@@ -179,8 +182,19 @@ const PAGES = {
     const p = g.p, cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2; x.strokeStyle = c.dim; x.lineWidth = 3; for (const r of [.4, .8]) { x.beginPath(); x.arc(cx, cy, R * r, 0, TAU); x.stroke(); } x.beginPath(); x.moveTo(cx - 12, cy); x.lineTo(cx + 12, cy); x.moveTo(cx, cy - 12); x.lineTo(cx, cy + 12); x.stroke(); x.font = FONT(38, 800); x.textAlign = 'center';
     const put = (o, t, col, r) => { const a = Math.atan2(-(o.x - p.pos.x), -(o.z - p.pos.z)) - p.yaw; x.fillStyle = col; x.fillText(t, cx - Math.sin(a) * R * r, cy - Math.cos(a) * R * r + 13); }; for (const d of g.drones) if (d.T.msl && d.dist < 1500) put(d.pos, d.type === 'sam' ? '6' : d.type === 'ship' ? 'N' : d.type === 'mig29' ? '29' : d.type === 'su57' ? '57' : '27', c.text, d.dist < 700 ? .5 : .78); if (g.inc && Math.sin(g.t * 20) > -.4) put(g.inc.p, 'M', '#ff3040', .3);
   },
+  // the two halves of the F-35's wide screen: a status strip on top, then windows
+  wideL(x, w, h, g, c, S) {
+    const t = 50; pane(x, 0, t, w, h - t, c, () => PAGES.map(x, w, h - t, g, c, S)); strip(x, w, t, c); x.font = FONT(30, 800); x.textAlign = 'left'; x.fillStyle = c.text; x.fillText(`${Math.round(80 + g.boosting * 70 - g.braking * 40)}%`, 12, 36); x.fillStyle = c.dim; x.fillRect(84, 14, 130, 22); x.fillStyle = c.line; x.fillRect(84, 14, 130 * clamp((80 + g.boosting * 70 - g.braking * 40) / 150, 0, 1), 22);
+    x.fillStyle = c.text; x.fillText('FUEL', 236, 36); x.fillStyle = c.dim; x.fillRect(298, 14, 130, 22); x.fillStyle = S.v.fuel < 4.5 ? c.foe : c.line; x.fillRect(298, 14, 130 * S.v.fuel / 13, 22); x.textAlign = 'right'; x.fillStyle = c.must; x.fillText(`${(g.time / 60) | 0}:${String((g.time | 0) % 60).padStart(2, '0')}`, w - 12, 36);
+  },
+  wideR(x, w, h, g, c, S) {
+    const t = 50, a = w / 2, b = Math.round((h - t) * .64); pane(x, 0, t, a, b, c, () => PAGES.radar(x, a, b, g, c, S)); pane(x, a, t, a, b, c, () => PAGES.stores(x, a, b, g, c, S)); pane(x, 0, t + b, a, h - t - b, c, () => PAGES.att(x, a, h - t - b, g, c, S)); pane(x, a, t + b, a, h - t - b, c, () => PAGES.rwr(x, a, h - t - b, g, c, S));
+    strip(x, w, t, c); x.font = FONT(30, 800); x.textAlign = 'left'; x.fillStyle = c.line; x.fillText('COMET 1', 12, 36); x.fillStyle = g.incoming ? c.foe : c.dim; x.textAlign = 'center'; x.fillText('MISSILE', w * .44, 36); x.fillStyle = g.hull < g.hullMax * .35 ? c.must : c.dim; x.fillText('DAMAGE', w * .64, 36); x.textAlign = 'right'; x.fillStyle = c.text; x.fillText(g.W.name, w - 12, 36);
+  },
   ufc(x, w, h, g, c) { x.font = FONT(h * .24, 800); x.textAlign = 'left'; x.fillStyle = c.text; x.fillText('COMET 1', 8, h * .28); x.fillText(({ attack: 'ATTACK', split: 'FREE', cover: 'COVER', form: 'FORM' })[g.order] || '', 8, h * .6); x.fillStyle = c.must; x.fillText(`${(g.time / 60) | 0}:${String((g.time | 0) % 60).padStart(2, '0')}`, 8, h * .92); x.textAlign = 'right'; x.fillStyle = c.line; x.fillText('251.0', w - 8, h * .28); x.fillText(g.W.name, w - 8, h * .92); },
 };
+function pane(x, X, Y, w, h, c, fn) { x.save(); x.translate(X, Y); x.beginPath(); x.rect(0, 0, w, h); x.clip(); fn(); x.strokeStyle = '#3d6f8f'; x.lineWidth = 4; x.strokeRect(0, 0, w, h); x.restore(); }
+function strip(x, w, h, c) { x.fillStyle = '#0c1c26'; x.fillRect(0, 0, w, h); x.fillStyle = '#3d6f8f'; x.fillRect(0, h - 3, w, 3); }
 function label(x, c, t, X, Y, al = 'left') { x.font = FONT(22); x.fillStyle = c.line; x.textAlign = al; x.fillText(t, X, Y); }
 function tri(x, X, Y, s, col, a) { x.save(); x.translate(X, Y); x.rotate(a); x.fillStyle = col; x.beginPath(); x.moveTo(0, -s); x.lineTo(s * .75, s); x.lineTo(0, s * .5); x.lineTo(-s * .75, s); x.closePath(); x.fill(); x.restore(); }
 

@@ -5,8 +5,9 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Campaign**: nine story missions over farmland, desert, islands, sea ice, canyon plains and three cities, at different times of day and in different weather, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
 - **Long War**: a run of seven random sorties. Pick a route and an upgrade each time. One life, but credits, jets and permanent upgrades stay.
 - **Places**: ten maps and ten skies (sunrise, clear day, noon, golden hour, sunset, dusk, moonlight, cold morning, storm, northern lights). Long War mixes them and avoids repeats.
-- **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37 and F-22A, eleven special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
-- **Cockpits**: every jet has its own, laid out after the real one, with working dials, radar and stores displays, and a stick and throttle that move with you.
+- **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37, F-35A and F-22A, eleven special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
+- **Paint shop**: every jet can wear its own colours: fourteen ready-made schemes, eleven camouflage patterns, any colour on five parts, and a matt, satin or metal finish. Free, live on the jet, and kept for each jet.
+- **Cockpits**: every jet has its own, laid out after the real one, with working dials, radar and stores displays (the F-35 has one screen across the whole panel and no head-up display), and a stick and throttle that move with you.
 - **Difficulty**: Cadet, Fighter pilot (the standard) or Ace, in Settings. It counts in the campaign and the Long War.
 
 ## Controls
@@ -21,7 +22,7 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 
 ## Steam Deck
 
-Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). To publish a new one, change the version in `deck/package.json` and push to `main`.
+Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). It also has **Free Play**, switched on and off from the main menu: everything unlocked, weapons and boost that never run out, no clock, and nothing can bring you down. It has its own save, so your progress stays as it was. To publish a new one, change the version in `deck/package.json` and push to `main`.
 
 On opening, the Deck game puts its own pictures (`deck/art/`) into the Steam library (`deck/art.cjs`; check with `node --test deck/art.test.mjs`).
 
@@ -32,7 +33,7 @@ npm install
 npm run dev
 ```
 
-`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target.
+`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target. `node scripts/paint.mjs` tries the paint shop and Free Play.
 
 Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are recorded with Eleven v4, following the acting notes in `tools/direction.txt`. After changing a radio line, record it as `KEY.mp3` and run `node tools/lines.mjs | python tools/voices.py RECORDINGS_DIR` with the recordings of every line.
 
@@ -42,6 +43,7 @@ Built with Three.js and Vite. The models, terrain and sound effects are made in 
 | `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
 | `src/world.js`, `src/places.js` | The land of the ten maps; what stands and moves on it (towns, roads, traffic, trees, weather) |
 | `src/models.js`, `src/fx.js`, `src/sky.js` | Jets and enemies, smoke and explosions, skies |
-| `src/cockpit.js` | The eight cockpits: one short layout for each jet, and the instruments they share |
+| `src/cockpit.js` | The nine cockpits: one short layout for each jet, and the instruments they share |
+| `src/paint.js` | Factory colours, schemes, camouflage patterns, and the shader that puts them on a jet |
 | `src/audio.js`, `src/hud.js` | Sound, on-screen display |
 | `src/input.js`, `src/pad.js` | Touch and keyboard, controller |
