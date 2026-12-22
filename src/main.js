@@ -126,7 +126,7 @@ let sure = 0; $('runQuit').onclick = () => { if (performance.now() > sure) { sur
 
 function takeOff() {
   const m = mission(); audio.startAudio(); audio.play('tap'); immerse();
-  return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); hud.size(W, H, box); game.start(m, save.jet, save.weapon, war ? save.run : null); ended = false; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'battle'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win)); if (!save.flown) startCoach(); }, m);
+  return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); hud.size(W, H, box); game.start(m, save.jet, save.weapon, war ? save.run : null); ended = false; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win)); if (!save.flown) startCoach(); }, m);
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
 function openPause() { setState('pause'); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; }
@@ -247,7 +247,7 @@ function frame(t) {
     if (before && slowMs > before * .94 && slowMs > 19) { dpr = c; capped = true; resize(); } else if (slowMs > 19 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < 17.6 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
   }
 }
-await goMenu(); if (debug) window.sa = { pad, pollPad, get state() { return state; }, height: heightAt, game, input, settings, cam, renderer, scene, tick, render: () => renderer.render(scene, cam), setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { audio, pad, pollPad, get state() { return state; }, height: heightAt, game, input, settings, cam, renderer, scene, tick, render: () => renderer.render(scene, cam), setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;

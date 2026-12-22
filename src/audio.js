@@ -1,11 +1,12 @@
 // Sound effects are synthesised. The orchestra and the radio voices are short Opus files made by tools/music.py and tools/voices.py.
 import { lineKey } from './campaign.js';
-let ac, master, sfx, mus, vox, noise, eng = null, track = null, want = null; const bufs = new Map();
+let ac, master, sfx, mus, vox, noise, eng = null, want = null; const bufs = new Map();
 export const prefs = { sound: true, music: true, voice: true };
+export let track = null;
 const now = () => ac.currentTime;
 
 export function startAudio() {
-  if (ac) { ac.resume(); return; }
+  if (ac) { resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ac = new AC();
   master = ac.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 5; master.connect(ac.destination);
@@ -18,19 +19,29 @@ export function startAudio() {
 }
 const MUS = .62;
 export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? .8 : 0; mus.gain.value = prefs.music ? MUS : 0; vox.gain.value = prefs.voice ? 1.15 : 0; } }
-export function suspend() { ac?.suspend(); }
-export function resume() { ac?.resume(); }
+let held = false;
+export function suspend() { held = true; ac?.suspend(); track?.el?.pause(); }
+export function resume() { held = false; ac?.resume(); track?.el?.play().catch(() => {}); }
 export function engine(on, boost, load, speed) { if (!eng) return; const t = now(); eng.g.gain.setTargetAtTime(on ? .12 + boost * .15 : 0, t, .15); eng.f.frequency.setTargetAtTime(170 + speed * 1.1 + boost * 560 + load * 150, t, .2); eng.o.frequency.setTargetAtTime(48 + speed * .14 + boost * 26, t, .2); eng.w.frequency.setTargetAtTime(500 + speed * 2.4 + boost * 400, t, .25); }
 
 const load = (url) => { if (!bufs.has(url)) bufs.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { bufs.delete(url); return null; })); return bufs.get(url); };
+// A song of several minutes would take over 100 MB decoded, so it plays from its compressed file instead.
+const SONGS = new Set(['flight']), songs = new Map();
+const song = (name) => { if (!songs.has(name)) songs.set(name, fetch(`/audio/${name}.ogg`).then((r) => { if (!r.ok) throw new Error(name); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch(() => { songs.delete(name); return null; })); return songs.get(name); };
+function stream(url, loop, out) {
+  const el = new Audio(url), n = ac.createMediaElementSource(el); el.loop = loop; n.connect(out); if (!held) el.play().catch(() => {});
+  return { el, stop: () => setTimeout(() => { el.pause(); n.disconnect(); el.removeAttribute('src'); el.load(); }, 2000) };
+}
 // ---- music: crossfades between tracks; loops are cut to join up exactly
 export async function music(name, loop = true) {
   want = name; if (!ac) return; if (track?.name === name) return; const old = track; track = { name };
   if (old?.g) { old.g.gain.setTargetAtTime(0, now(), .35); old.s.stop(now() + 2); }
-  if (!name) return; const me = track, b = await load(`/audio/${name}.ogg`); if (!b || track !== me) return;
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = loop; g.gain.setValueAtTime(0, now()); g.gain.linearRampToValueAtTime(1, now() + (loop ? .5 : .02)); s.connect(g).connect(mus); s.start(); me.s = s; me.g = g;
+  if (!name) return; const me = track, long = SONGS.has(name), b = await (long ? song(name) : load(`/audio/${name}.ogg`)); if (!b || track !== me) return;
+  const g = ac.createGain(); g.gain.setValueAtTime(0, now()); g.gain.linearRampToValueAtTime(1, now() + (loop ? .5 : .02)); g.connect(mus); me.g = g;
+  if (long) { me.s = stream(b, loop, g); me.el = me.s.el; return; }
+  const s = ac.createBufferSource(); s.buffer = b; s.loop = loop; s.connect(g); s.start(); me.s = s;
 }
-export const prepare = (lines) => { if (ac) { load('/audio/battle.ogg'); lines.forEach(([w, t]) => load(`/audio/radio/${lineKey(w, t)}.ogg`)); } };
+export const prepare = (lines) => { if (ac) { song('flight'); lines.forEach(([w, t]) => load(`/audio/radio/${lineKey(w, t)}.ogg`)); } };
 // ---- radio: returns how long the line lasts; music dips underneath
 let talk = null;
 export async function speak(who, text) {
@@ -64,3 +75,4 @@ const bank = {
   tap: (t) => tone(t, .06, 'triangle', 620, 420, .16),
 };
 export function play(name, vol = 1) { if (ac && ac.state === 'running' && prefs.sound) bank[name](now(), vol); }
+export const nowPlaying = () => ({ name: track?.name, long: !!track?.el, at: track?.el?.currentTime, secs: track?.el?.duration, playing: track?.el ? !track.el.paused : !!track?.s });
