@@ -23,6 +23,8 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 
 Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). To publish a new one, change the version in `deck/package.json` and push to `main`.
 
+On opening, the Deck game puts its own pictures (`deck/art/`) into the Steam library (`deck/art.cjs`; check with `node --test deck/art.test.mjs`).
+
 ## Run it
 
 ```

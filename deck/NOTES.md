@@ -11,6 +11,8 @@ If the buttons do nothing, open the game's page, press the controller icon, and 
 
 The game updates itself. When it is online it downloads the newest version while you play and starts it the next time you open the game. The Steam shortcut and your progress stay as they are.
 
+The game puts its own pictures in your Steam library when it opens: the cover, the wide cover, the banner and the logo. Restart Steam once if you still see the old ones.
+
 ## Controls
 
 | Button | In flight |
