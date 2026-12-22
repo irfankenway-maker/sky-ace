@@ -1,7 +1,9 @@
-# Builds the Steam Deck download and puts it on the releases page. Push a tag such as v3.1.0 to publish.
+# Builds the Steam Deck download and flies it once on every change.
+# Publish a release with a tag such as v3.1.0 and the file and setup steps are added to it.
 name: Steam Deck download
 on:
   push:
+    branches: [main]
     tags: ['v*']
 permissions:
   contents: write
@@ -24,5 +26,9 @@ jobs:
           npm install --no-save playwright-core
           xvfb-run -a -s "-screen 0 1280x800x24" sh -c "openbox & sleep 1; node scripts/download.mjs deck/out/SkyAce-SteamDeck.AppImage"
       - name: Publish
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" deck/out/SkyAce-SteamDeck.AppImage --title "Sky Ace ${GITHUB_REF_NAME#v}" --notes-file deck/NOTES.md
+        if: startsWith(github.ref, 'refs/tags/')
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
+        run: |
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "Sky Ace ${TAG#v}" --notes-file deck/NOTES.md
+          gh release edit "$TAG" --notes-file deck/NOTES.md
+          gh release upload "$TAG" deck/out/SkyAce-SteamDeck.AppImage --clobber
