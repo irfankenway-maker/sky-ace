@@ -220,7 +220,9 @@ function water(group) {
         vec3 V = normalize(vW - cameraPosition);
         vec2 p = vW.xz;
         float far = 1.0 / (1.0 + length(vW - cameraPosition) * 0.004);
-        float a = sin(dot(p, vec2(.071,.043)) + t*1.3 + 1.7*sin(p.y*.021)), b = sin(dot(p, vec2(-.052,.118)) - t*1.6 + 1.9*sin(p.x*.017)), c2 = sin(dot(p, vec2(.19,.13)) + t*2.3);
+        vec2 q = p + 34.0*vec2(sin(p.y*.0127 + p.x*.0051 + t*.21), sin(p.x*.0109 - p.y*.0063 - t*.17)) + 13.0*vec2(sin(p.y*.037 - p.x*.011), sin(p.x*.031 + p.y*.017));   // bends the waves so they never line up into a grid
+        float wind = .62 + .38*sin(p.x*.0043 - p.y*.0019 + 1.6*sin(p.y*.0037 + p.x*.0013) + t*.06);
+        float a = sin(dot(q, vec2(.071,.043)) + t*1.3) * wind, b = sin(dot(q, vec2(-.031,.104)) - t*1.6) * wind, c2 = sin(dot(q, vec2(.19,.13)) + t*2.3) * wind;
         vec3 n = normalize(vec3((a*.05 + c2*.03)*far, 1.0, (b*.05 - c2*.03)*far));
         vec3 R = reflect(V, n); R.y = abs(R.y);
         float fr = 0.25 + 0.75*pow(1.0-max(dot(-V,n),0.0), 3.0);
