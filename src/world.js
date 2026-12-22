@@ -325,14 +325,15 @@ export function buildWorld(scene, id, sky) {
   bake();
   const group = new THREE.Group();
   terrain(group); const wmat = water(group); if (map.city) city(group); else props(group); const cl = clouds(group);
-  const nodes = [], sites = [], r = rng(3);
+  const nodes = [], sites = [], sea = [], r = rng(3);
   for (let i = 0; i < 9000; i++) {
     const x = (r() - .5) * 4600, z = (r() - .5) * 4600, h = heightAt(x, z); if (Math.hypot(x, z) > 2200) continue;
+    if (sea.length < 160 && h < -8 && [[70, 0], [-70, 0], [0, 70], [0, -70], [50, 50], [-50, 50], [50, -50], [-50, -50]].every(([a, b]) => heightAt(x + a, z + b) < -4)) sea.push({ x, z, h: 0 });
     if (nodes.length < 420 && map.node(x, z, h)) nodes.push({ x, z });
     if (sites.length < 400 && map.site(x, z, h) && Math.max(Math.abs(heightAt(x + 22, z) - h), Math.abs(heightAt(x, z + 22) - h), Math.abs(heightAt(x - 22, z) - h), Math.abs(heightAt(x, z - 22) - h)) < 13) sites.push({ x, z, h });
   }
   const arch = arches(group, nodes);
   scene.add(group);
   const canyonMap = map.plain === 270;
-  return { id, sky: map.sky, group, clouds: cl, nodes, sites, arches: arch, canyonDir, canyonMap, update(t) { wmat.uniforms.t.value = t; }, dispose() { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); } };
+  return { id, sky: map.sky, group, clouds: cl, nodes, sites, sea, arches: arch, canyonDir, canyonMap, update(t) { wmat.uniforms.t.value = t; }, dispose() { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); } };
 }

@@ -1,94 +1,188 @@
 // The story: jets, weapons, maps, missions and every line spoken on the radio.
+// hull = damage it can take, msl = standard missiles carried, sp = special missiles carried, gun = gun damage.
 export const JETS = {
-  kestrel: { name: 'Kestrel', cost: 0, about: 'Balanced and honest. The squadron flies these.', speed: 1, turn: 1, roll: 1, hull: 100, ammo: 4 },
-  swift: { name: 'Swift', cost: 1400, about: 'Turns inside anything. Folds if you let it get hit.', speed: 1.08, turn: 1.22, roll: 1.3, hull: 75, ammo: 4 },
-  bastion: { name: 'Bastion', cost: 2600, about: 'Slow to roll, hard to kill, loaded with missiles.', speed: .93, turn: .92, roll: .74, hull: 170, ammo: 7 },
-  nightjar: { name: 'Nightjar', cost: 5200, about: 'A prototype nobody signed for. Fast at everything.', speed: 1.16, turn: 1.2, roll: 1.2, hull: 120, ammo: 5 },
+  f16: { name: 'F-16C', nick: 'Fighting Falcon', cost: 0, about: 'Light, quick and honest at everything.', speed: 1, turn: 1, hull: 100, msl: 40, sp: 6, gun: 1 },
+  f18: { name: 'F/A-18E', nick: 'Super Hornet', cost: 1400, about: 'Turns tightly and carries plenty.', speed: .97, turn: 1.12, hull: 110, msl: 46, sp: 8, gun: 1.05 },
+  a10: { name: 'A-10C', nick: 'Thunderbolt', cost: 2200, about: 'Slow, very hard to kill, and its gun eats tanks.', speed: .84, turn: .94, hull: 190, msl: 44, sp: 12, gun: 2.2 },
+  f14: { name: 'F-14D', nick: 'Tomcat', cost: 3000, about: 'Wings sweep back with speed. Built to chase.', speed: 1.12, turn: 1, hull: 120, msl: 48, sp: 10, gun: 1.1 },
+  su35: { name: 'Su-35S', nick: 'Flanker', cost: 4200, about: 'The best turner in the hangar.', speed: 1.06, turn: 1.26, hull: 115, msl: 48, sp: 9, gun: 1.2 },
+  f22: { name: 'F-22A', nick: 'Raptor', cost: 6500, about: 'Fast, agile, and enemies struggle to lock on to it.', speed: 1.18, turn: 1.2, hull: 135, msl: 54, sp: 12, gun: 1.25, stealth: .6 },
 };
+// Special missiles. n = targets at once, on = what they can hit.
 export const WEAPONS = {
-  dagger: { name: 'Dagger', cost: 0, about: 'One missile, one target. Reloads quickly.', dmg: 80, n: 1, reload: 5, lock: .8, range: 1150, speed: 430, turn: 3.4, ammo: 1 },
-  swarm: { name: 'Swarm', cost: 1800, about: 'Four small missiles that split between nearby targets.', dmg: 42, n: 4, reload: 8, lock: .7, range: 950, speed: 380, turn: 4.2, ammo: .75 },
-  lance: { name: 'Lance', cost: 3000, about: 'Long range and a heavy warhead. Takes longer to lock.', dmg: 210, n: 1, reload: 10, lock: 1.25, range: 2000, speed: 620, turn: 2.8, ammo: .5 },
+  amraam: { name: 'AIM-120', nick: 'AMRAAM', cost: 0, about: 'Two missiles at two targets, from further away.', dmg: 90, n: 2, on: 'any', range: 1900, speed: 520, turn: 3.6, reload: 6, sp: 1 },
+  maverick: { name: 'AGM-65', nick: 'Maverick', cost: 1500, about: 'Heavy warhead for ground targets and ships. Wide blast.', dmg: 260, n: 1, on: 'ground', range: 1800, speed: 430, turn: 3.2, reload: 4.5, splash: 110, sp: 1.2 },
+  phoenix: { name: 'AIM-54', nick: 'Phoenix', cost: 2600, about: 'Four long-range missiles at four aircraft.', dmg: 100, n: 4, on: 'air', range: 2800, speed: 620, turn: 3.2, reload: 9, sp: .7 },
+};
+// Permanent upgrades, bought once and kept in every mode. Five levels each.
+export const SHOP = {
+  hull: { name: 'Armour', about: 'More hull on every jet.', step: '+8% hull', base: 500 },
+  dmg: { name: 'Warheads', about: 'Missiles hit harder.', step: '+7% missile damage', base: 600 },
+  gun: { name: 'Gun barrels', about: 'Guns hit harder.', step: '+10% gun damage', base: 400 },
+  wing: { name: 'Wingman training', about: 'Rook, Juno and Brick hit harder.', step: '+12% wingman damage', base: 500 },
+  pay: { name: 'Better contract', about: 'Every flight pays more.', step: '+10% credits', base: 700 },
+  start: { name: 'Head start', about: 'Pick upgrades before a run begins.', step: '+1 upgrade at the start of a run', base: 1500, max: 3 },
+  life: { name: 'Second chance', about: 'Survive being shot down once in each run.', step: 'One extra life per run', base: 4000, max: 1 },
+};
+export const shopMax = (k) => SHOP[k].max || 5, shopCost = (k) => Math.round(SHOP[k].base * 1.7 ** (save.shop[k] || 0) / 50) * 50;
+// Upgrades found during a run. Each can be taken up to `max` times. rare = shows up less often.
+export const BOONS = {
+  twin: { name: 'Twin rails', about: 'Each missile button press launches two missiles.', max: 1, rare: true },
+  loader: { name: 'Fast loader', about: 'Missiles reload 25% faster.', max: 3 },
+  warhead: { name: 'Heavy warheads', about: 'Missiles do 25% more damage.', max: 3 },
+  frag: { name: 'Fragmentation', about: 'Missile hits also damage enemies close by.', max: 2 },
+  chain: { name: 'Chain reaction', about: 'Destroyed enemies explode and hurt others near them.', max: 2, rare: true },
+  barrel: { name: 'Hot barrels', about: 'Guns do 40% more damage.', max: 3 },
+  reach: { name: 'Long barrels', about: 'Guns open fire from 35% further away.', max: 2 },
+  lock: { name: 'Sharp seeker', about: 'Lock on twice as fast, and from wider angles.', max: 2 },
+  range: { name: 'Long eyes', about: 'Missiles lock from 30% further away.', max: 2 },
+  plate: { name: 'Extra plating', about: '25% more hull, and repairs it now.', max: 3 },
+  medic: { name: 'Field repairs', about: 'Each kill repairs 4% of your hull.', max: 3 },
+  flares: { name: 'Auto flares', about: 'Throws off one enemy missile every 18 seconds.', max: 2 },
+  burner: { name: 'Big burner', about: 'Boost lasts longer and refills faster.', max: 2 },
+  agile: { name: 'Thrust vectoring', about: 'Turn 15% tighter.', max: 2 },
+  special: { name: 'Extra pylons', about: 'Carry 50% more special missiles, refilled now.', max: 2 },
+  salvo: { name: 'Wide salvo', about: 'Special missiles hit two more targets.', max: 1, rare: true },
+  pack: { name: 'Wolf pack', about: 'Your wingmen do 40% more damage.', max: 3 },
+  foxes: { name: 'Fox two, fox two', about: 'Your wingmen launch missiles twice as often.', max: 1, rare: true },
+  streak: { name: 'Killing streak', about: 'Each kill in a row adds 8% damage, up to 40%.', max: 1, rare: true },
+  low: { name: 'Nap of the earth', about: 'Take 35% less damage while flying low.', max: 1 },
+  bounty: { name: 'Bounty', about: 'Earn 30% more credits this run.', max: 2 },
 };
 
-const O = 'Sable', R = 'Rook', J = 'Juno', M = 'Magpie';
-export const WHO = { [O]: 'Control', [R]: 'Halcyon 1', [J]: 'Halcyon 3', [M]: 'Unknown' };
-// Waves: { air:[types], sites:[types], say:[[who, line], ...] }. A wave starts when the last one is cleared.
+const O = 'Sable', R = 'Rook', J = 'Juno', B = 'Brick', M = 'Magpie';
+export const WHO = { [O]: 'Control', [R]: 'Halcyon 1', [J]: 'Halcyon 3', [B]: 'Halcyon 4', [M]: 'Orchard 1' };
+// Waves: { air:[types], sites:[types], tgt:[types that must go down], say:[[who, line], ...] }. A wave starts when the last one is cleared.
 export const MISSIONS = [
   {
-    id: 'm1', title: 'Red River', map: 'canyon', time: 200, brief: 'The Orchard drone fleet stopped answering at dawn. One flight has gone down into the canyon. Follow it in and clear it out.',
-    open: [[O, 'Halcyon flight, this is Sable. Eleven drones in the canyon and none of them are listening to us.'], [R, 'Copy, Sable. Comet, you have the lead today. Do not make me regret it.']],
+    id: 'm1', title: 'Red River', map: 'canyon', time: 240, brief: 'A private air force called Orchard has crossed the border at dawn. Clear their MiGs out of the canyon, then stop the tanks on the river road.',
+    open: [[O, 'Halcyon flight, this is Sable. Orchard fighters in the canyon. You are cleared to engage.'], [R, 'Copy, Sable. Comet, you have the lead today. Give us orders and we will follow.']],
     waves: [
-      { air: ['dart', 'dart', 'dart'], say: [[J, 'Darts, dead ahead. Quick little things.']] },
-      { air: ['dart', 'dart', 'dart', 'mantis'], say: [[O, 'Heavier contact joining. That is a Mantis gunship.']] },
-      { air: ['mantis', 'dart', 'dart', 'dart'], say: [[R, 'Last of them. Finish it, Comet.']] },
+      { air: ['mig21', 'mig21', 'mig21'], say: [[J, 'MiG twenty-ones, dead ahead. Old, but they bite.']] },
+      { sites: ['tank', 'tank', 'tank', 'tank', 'flak'], air: ['mig21', 'mig21'], tgt: ['tank'], say: [[B, 'Tanks on the river road. Leave some for me, will you?']] },
+      { air: ['mig29', 'mig21', 'mig21', 'mig21'], say: [[O, 'More fighters. One of them is a Fulcrum, and it carries missiles.']] },
     ],
-    win: [[R, 'Canyon is clear. Not bad at all.'], [O, 'Halcyon, more drones are launching from the coast. Come home and refuel.']],
+    win: [[R, 'Canyon is clear. Not bad at all.'], [O, 'Halcyon, Orchard ships are moving along the coast. Come home and refuel.']],
   },
   {
-    id: 'm2', title: 'Glass Water', map: 'islands', time: 230, brief: 'Five relay towers on the islands are giving the drones their orders. Knock the towers down. Flak guns are watching the sky around them.',
-    open: [[O, 'Five relay towers, spread across the islands. Take them all down.'], [J, 'Pretty place. Shame about the guns.']],
+    id: 'm2', title: 'Glass Water', map: 'islands', time: 270, brief: 'Orchard frigates are hiding between the islands, guided by radar stations on the shore. Sink the ships and knock out the radars.',
+    open: [[O, 'Two radar stations and a group of frigates. Take them all out.'], [J, 'Pretty place. Shame about the guns.']],
     waves: [
-      { sites: ['tower', 'tower', 'flak', 'flak'], air: ['dart', 'dart'], say: [[R, 'Flak on the beaches. Stay fast and keep turning.']] },
-      { sites: ['tower', 'tower', 'tower', 'flak'], air: ['dart', 'dart', 'mantis'], say: [[O, 'Two towers down. Three left, further out.']] },
+      { sites: ['radar', 'radar', 'ship', 'flak'], air: ['mig21', 'mig21'], tgt: ['radar', 'ship'], say: [[B, 'I see a frigate. That is a lot of paint to scratch.']] },
+      { sites: ['ship', 'ship', 'flak'], air: ['mig29', 'mig21', 'mig21'], tgt: ['ship'], say: [[O, 'Radars are blind. Two more ships, further out.']] },
     ],
-    win: [[J, 'And the lights go out. Beautiful shooting.'], [O, 'Strange. The drones are still talking to each other. Somebody else is leading them.']],
+    win: [[J, 'And they are swimming home. Beautiful shooting.'], [O, 'Strange. Their pilots fly like ours. Somebody trained them well.']],
   },
   {
-    id: 'm3', title: 'White Teeth', map: 'ice', time: 210, brief: 'Mantis gunships are crossing the ice range towards the city. Stop them before the clock runs out. Vipers are flying escort.',
-    open: [[O, 'Five gunships, heading for Meridian City. If they clear the mountains we cannot stop them.'], [R, 'Vipers in the escort. When you hear the warning, turn hard and do not stop turning.']],
+    id: 'm3', title: 'White Teeth', map: 'ice', time: 240, brief: 'Bear bombers are crossing the ice range towards Meridian City. Stop them before the clock runs out. Fulcrums and Flankers are flying escort.',
+    open: [[O, 'Heavy bombers, heading for Meridian City. If they clear the mountains we cannot stop them.'], [R, 'Escorts carry missiles. When you hear the warning, turn hard and do not stop turning.']],
     waves: [
-      { air: ['mantis', 'mantis', 'viper'], say: [[J, 'Viper on the left! It has missiles.']] },
-      { air: ['mantis', 'mantis', 'mantis', 'viper', 'viper'], say: [[M, 'You climb too early, Comet. I taught you better than that.'], [R, 'That voice. That is not possible.']] },
+      { air: ['tu95', 'tu95', 'mig29', 'mig29'], tgt: ['tu95'], say: [[J, 'Those propellers are louder than you, Brick.']] },
+      { air: ['tu95', 'tu95', 'tu95', 'su27', 'mig29'], tgt: ['tu95'], say: [[M, 'You climb too early, Comet. I taught you better than that.'], [R, 'That voice. That is not possible.']] },
     ],
-    win: [[O, 'Gunships down. The city is safe tonight.'], [J, 'Is nobody going to talk about the voice?'], [R, 'Magpie taught half of us to fly. She died nine years ago.']],
+    win: [[O, 'Bombers down. The city is safe tonight.'], [J, 'Is nobody going to talk about the voice?'], [R, 'Magpie taught half of us to fly. She went missing nine years ago.']],
   },
   {
-    id: 'm4', title: 'Low Light', map: 'night', time: 260, brief: 'The drones come from launchers hidden at the bottom of the canyon. Go in at night, stay below the rim, and destroy all six.',
-    open: [[O, 'Six launchers on the canyon floor. Stay low and the rim will hide you.'], [R, 'They built the drones from her flight records. Every habit she had.']],
+    id: 'm4', title: 'Low Light', map: 'night', time: 270, brief: 'Missile launchers in the canyon are keeping our aircraft out of the sky. Go in at night, use the river as your road, and destroy them all.',
+    open: [[O, 'Missile sites on the canyon floor. Stay low and the rim will hide you.'], [R, 'Magpie wrote the book on night flying. She will be expecting us.']],
     waves: [
-      { sites: ['launcher', 'launcher'], air: ['dart', 'dart'], say: [[J, 'I can see the launch lights. Straight down the river.']] },
-      { sites: ['launcher', 'launcher', 'flak'], air: ['dart', 'dart'], say: [[M, 'Lower, Comet. The rock is your friend.']] },
-      { sites: ['launcher', 'launcher'], air: ['viper', 'dart'], say: [[J, 'Did it just give you advice?'], [R, 'Two launchers left. Focus.']] },
+      { sites: ['sam', 'sam', 'tank', 'tank'], air: ['mig21', 'mig21'], tgt: ['sam'], say: [[J, 'I can see the launch lights. Straight down the river.']] },
+      { sites: ['sam', 'sam', 'radar', 'flak'], air: ['mig29', 'mig21'], tgt: ['sam', 'radar'], say: [[M, 'Lower, Comet. The rock is your friend.']] },
+      { sites: ['sam', 'tank', 'tank', 'tank'], air: ['mig29', 'mig29'], tgt: ['sam', 'tank'], say: [[J, 'Did she just give you advice?'], [R, 'Last group. Focus.']] },
     ],
-    win: [[O, 'All launchers destroyed. Orchard has nothing left on the ground.'], [M, 'Good. Now come up here and show me.']],
+    win: [[O, 'All launchers destroyed. The way north is open.'], [M, 'Good. Now come up here and show me.']],
   },
   {
-    id: 'm5', title: 'The Teacher', map: 'ice', palette: 3, time: 220, brief: 'Magpie is waiting above the ice range with four Vipers. It knows how you fly, because it taught you. Shoot it down.',
-    open: [[M, 'Halcyon flight. Same rules as always. Last one flying buys the coffee.'], [R, 'It is not her, Comet. Remember that.']],
+    id: 'm5', title: 'The Teacher', map: 'ice', palette: 3, time: 260, brief: 'Magpie is waiting above the ice range with her best pilots. She knows how you fly, because she taught you. Shoot her down.',
+    open: [[M, 'Halcyon flight. Same rules as always. Last one flying buys the coffee.'], [R, 'She is not on our side any more, Comet. Remember that.']],
     waves: [
-      { air: ['viper', 'viper'], say: [[J, 'Two on us. The black one is just watching.']] },
-      { air: ['viper', 'viper', 'dart', 'dart'], say: [[M, 'Better. You stopped flying in straight lines.']] },
-      { air: ['magpie'], say: [[M, 'My turn.'], [R, 'All yours, Comet. We will keep our distance.']] },
+      { air: ['su27', 'mig29', 'mig29'], say: [[J, 'Three on us. The black one is just watching.']] },
+      { air: ['su27', 'su27', 'mig29'], say: [[M, 'Better. You stopped flying in straight lines.']] },
+      { air: ['su57'], say: [[M, 'My turn.'], [R, 'All yours, Comet. Call us in if you need us.']] },
     ],
-    win: [[M, 'There it is. That is the turn I could never teach.'], [R, 'Goodbye, Magpie.'], [O, 'Halcyon, something enormous just lifted out of the bay.']],
+    win: [[M, 'There it is. That is the turn I could never teach.'], [R, 'I see a parachute. She made it out.'], [O, 'Halcyon, something enormous just lifted out of the bay.']],
   },
   {
-    id: 'm6', title: 'Leviathan', map: 'city', time: 280, brief: 'The Orchard mothership is over Meridian City. Break its four engines, then hit the core. This is the whole fleet, and this is the last flight.',
+    id: 'm6', title: 'Leviathan', map: 'city', time: 300, brief: 'The Orchard mothership is over Meridian City. Break its four engines, then hit the core. This is their whole fleet, and this is the last flight.',
     open: [[O, 'All aircraft, Leviathan is over the bay. Break the four engines and the core will open.'], [J, 'It is the size of my home town.'], [R, 'Then you know your way around. Comet, lead us in.']],
     waves: [
-      { boss: true, air: ['dart', 'dart', 'viper'], say: [[R, 'Engines first. Watch those turrets.']] },
+      { boss: true, air: ['mig29', 'mig29', 'su27'], say: [[B, 'Engines first. Watch those turrets.']] },
     ],
     core: [[O, 'All four engines are gone. The core is open. Hit it now!'], [J, 'Go, Comet, go!']],
-    win: [[J, 'It is going down! It is going down in the bay!'], [O, 'All drones are dropping out of the sky. It is over, Halcyon.'], [R, 'Comet, this is Rook. First coffee is on me.']],
+    win: [[J, 'It is going down! It is going down in the bay!'], [O, 'Orchard aircraft are turning for home. It is over, Halcyon.'], [R, 'Comet, this is Rook. First coffee is on me.']],
   },
+];
+// ---------------------------------------------------------------- the Long War: a run of random sorties
+export const RUN_LEN = 7;
+const PLACE = { canyon: 'Canyon', islands: 'Islands', ice: 'Ice range', night: 'Night canyon', city: 'City' };
+const KINDS = {
+  dogfight: { name: 'Dogfight', about: 'Shoot down every fighter.', maps: ['canyon', 'islands', 'ice', 'city', 'night'], say: [[O, 'Enemy fighters in your area. Clear the sky.']], win: [[R, 'Sky is ours. Good work.']],
+    waves: (l) => [{ air: fighters(3 + (l > 1), l) }, { air: fighters(3 + (l > 2) + (l > 4), l + 1) }] },
+  armour: { name: 'Tank column', about: 'Destroy the tanks and their cover.', maps: ['canyon', 'ice', 'islands'], say: [[O, 'Armour on the ground. Break the column.']], win: [[B, 'Scrap metal. Lovely.']],
+    waves: (l) => [{ sites: rep('tank', 4 + (l > 2)).concat(rep('flak', 1 + (l > 3))), air: fighters(1 + (l > 1), l), tgt: ['tank'] }, { sites: rep('tank', 4 + (l > 3)).concat(l > 1 ? ['sam'] : ['flak']), air: fighters(2, l), tgt: ['tank', 'sam'] }] },
+  defences: { name: 'Air defences', about: 'Knock out missile sites and radars.', maps: ['canyon', 'night', 'islands', 'ice'], say: [[O, 'Missile sites are active. Take out the launchers.']], win: [[O, 'Air defences are down. Nicely done.']],
+    waves: (l) => [{ sites: ['sam', 'radar', 'flak'].concat(l > 3 ? ['sam'] : []), air: fighters(2, l), tgt: ['sam', 'radar'] }, { sites: ['sam', 'sam', 'flak'].concat(l > 2 ? ['radar'] : []), air: fighters(1 + (l > 2), l + 1), tgt: ['sam', 'radar'] }] },
+  convoy: { name: 'Ship hunt', about: 'Sink the frigates.', maps: ['islands', 'city'], say: [[O, 'Frigates in the water. Sink them.']], win: [[J, 'Nothing left but bubbles.']],
+    waves: (l) => [{ sites: rep('ship', 2), air: fighters(2, l), tgt: ['ship'] }, { sites: rep('ship', 2 + (l > 3)), air: fighters(2 + (l > 2), l), tgt: ['ship'] }] },
+  bombers: { name: 'Bomber raid', about: 'Stop the bombers in time.', maps: ['ice', 'canyon', 'city', 'islands'], say: [[O, 'Bombers inbound. Do not let them through.']], win: [[O, 'All bombers down. The city thanks you.']],
+    waves: (l) => [{ air: rep('tu95', 2).concat(fighters(1 + (l > 1), l)), tgt: ['tu95'] }, { air: rep('tu95', 2 + (l > 2)).concat(fighters(2, l)), tgt: ['tu95'] }] },
+  ace: { name: 'Ace duel', about: 'An Orchard ace and escorts. Pays double.', maps: ['ice', 'canyon', 'islands', 'city'], from: 3, pay: 2, say: [[O, 'Be careful. That one has a lot of kills painted on the nose.']], win: [[R, 'You just beat an ace, Comet.']],
+    waves: (l) => [{ air: fighters(3, l) }, { air: ['su57'].concat(fighters(l > 4 ? 2 : 1, l)), tgt: ['su57'] }] },
+};
+function rep(t, n) { return Array(n).fill(t); }
+function fighters(n, l) { return Array.from({ length: n }, () => { const r = Math.random() * 3 + l; return r > 5.6 ? 'su27' : r > 2.8 ? 'mig29' : 'mig21'; }); }
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export function sortie(kind, map, step) {
+  const K = KINDS[kind], skies = { canyon: [0, 4], islands: [1, 0], ice: [2, 3], city: [4, 3] }[map]; return { id: 'run', title: K.name, place: PLACE[map], map, palette: skies ? skies[(Math.random() * skies.length) | 0] : undefined, time: 230 + step * 8, brief: K.about, pay: K.pay || 1, level: step, open: K.say, waves: K.waves(step), win: K.win };
+}
+export const finale = (step) => ({ ...MISSIONS[5], id: 'run', place: 'Meridian City', level: step, pay: 3, brief: 'The Orchard mothership. Win this and you win the war.' });
+export function routes(step) {
+  if (step >= RUN_LEN - 1) return [finale(step)];
+  const kinds = shuffle(Object.keys(KINDS).filter((k) => step >= (KINDS[k].from || 0))).slice(0, 3), used = new Set();
+  return kinds.map((k) => { const maps = shuffle([...KINDS[k].maps]), m = maps.find((x) => !used.has(x)) || maps[0]; used.add(m); return sortie(k, m, step); });
+}
+export function draw(have, n = 3) {   // three different upgrades that are not maxed out yet
+  const pool = Object.keys(BOONS).filter((k) => (have[k] || 0) < BOONS[k].max), out = [];
+  while (out.length < n && pool.length) { const w = pool.map((k) => (BOONS[k].rare ? .4 : 1)); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]); } return out;
+}
+// Everything permanent and everything picked up in this run, turned into plain numbers for the game.
+export function mods(run) {
+  const s = (k) => save.shop[k] || 0, b = (k) => run?.boons[k] || 0;
+  return { hull: (1 + .08 * s('hull')) * (1 + .25 * b('plate')), dmg: (1 + .07 * s('dmg')) * (1 + .25 * b('warhead')), gun: (1 + .1 * s('gun')) * (1 + .4 * b('barrel')), wing: (1 + .12 * s('wing')) * (1 + .4 * b('pack')), pay: (1 + .1 * s('pay')) * (1 + .3 * b('bounty')),
+    twin: b('twin'), load: .75 ** b('loader'), frag: b('frag'), chain: b('chain'), reach: 1 + .35 * b('reach'), lock: 2 ** b('lock'), wide: 1 + .25 * b('lock'), range: 1 + .3 * b('range'), medic: .04 * b('medic'), flares: b('flares'), burner: 1 + .5 * b('burner'), turn: 1 + .15 * b('agile'), sp: 1 + .5 * b('special'), salvo: 2 * b('salvo'), foxes: b('foxes') ? .5 : 1, streak: b('streak'), low: b('low') };
+}
+
+// Orders you can give. id, button label, what the squadron answers.
+export const ORDERS = [
+  { id: 'attack', name: 'Attack my target', ack: [[R, 'Copy. Going for your target.'], [J, 'On it, Comet!'], [B, 'With you. Engaging.']] },
+  { id: 'split', name: 'Pick your own targets', ack: [[R, 'Splitting up. Good hunting.'], [J, 'Finally! Mine, mine, mine.'], [B, 'I will find something big.']] },
+  { id: 'cover', name: 'Cover me', ack: [[R, 'I have your back.'], [J, 'Watching your tail, Comet.'], [B, 'Nobody gets past me.']] },
+  { id: 'form', name: 'Form up on me', ack: [[R, 'Forming up on your wing.'], [J, 'Back in formation.'], [B, 'Tucked in, right behind you.']] },
 ];
 // Short calls used in any mission. One of each list is picked at random.
 export const CALLS = {
-  kill: [[J, 'Nice kill!'], [R, 'Good hit. Next.'], [O, 'Target destroyed.'], [J, 'That one felt it.'], [R, 'Clean shooting, Comet.'], [J, 'Splash one!']],
-  streak: [[J, 'Leave some for the rest of us!'], [R, 'Now that is flying.']],
+  kill: [[J, 'Nice kill!'], [R, 'Good hit. Next.'], [O, 'Target destroyed.'], [J, 'That one felt it.'], [R, 'Clean shooting, Comet.'], [J, 'Splash one!'], [B, 'Boom. Lovely.']],
+  streak: [[J, 'Leave some for the rest of us!'], [R, 'Now that is flying.'], [B, 'Somebody stop Comet. Actually, do not.']],
+  fox: [[R, 'Fox two!'], [J, 'Fox two, fox two!'], [B, 'Missile away!']],
+  wing: [[R, 'Splash one for Rook.'], [J, 'Got one! Did you see that?'], [B, 'That is one less.']],
   missile: [[O, 'Missile! Break, break!'], [R, 'Missile on you, Comet. Turn!'], [J, 'Missile, missile! Get out of there!']],
+  sam: [[O, 'Missile launch from the ground!'], [B, 'Missile coming up from the ground!']],
   dodge: [[J, 'It missed! Oh, that was close.'], [R, 'Good break.']],
+  saved: [[R, 'Flares out. You are clear.'], [J, 'That missile is mine. You are welcome!'], [B, 'Pulled it off you. Keep going.']],
   low: [[R, 'You are hit badly, Comet. Get clear.'], [O, 'Comet, your hull is failing. Pull back.']],
   stall: [[O, 'You are stalling. Nose down, full power.'], [R, 'Too slow, Comet. Nose down.']],
   time: [[O, 'Thirty seconds, Halcyon.']],
+  again: [[R, 'Comet is still flying! How are you still flying?']],
   down: [[R, 'Comet is down. I repeat, Comet is down.'], [J, 'No, no, no. Comet!']],
   late: [[O, 'They are through. We lost them.']],
 };
 export const lineKey = (who, text) => { let h = 5381; for (const c of who + text) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return who.toLowerCase() + '-' + h.toString(36); };
-export function allLines() { const out = []; const add = (l) => l?.forEach((x) => out.push(x)); for (const m of MISSIONS) { add(m.open); m.waves.forEach((w) => add(w.say)); add(m.core); add(m.win); } Object.values(CALLS).forEach(add); return out; }
+export function allLines() { const out = []; const add = (l) => l?.forEach((x) => out.push(x)); for (const m of MISSIONS) { add(m.open); m.waves.forEach((w) => add(w.say)); add(m.core); add(m.win); } for (const k of Object.values(KINDS)) { add(k.say); add(k.win); } ORDERS.forEach((o) => add(o.ack)); Object.values(CALLS).forEach(add); return out; }
 
 // ---------------------------------------------------------------- save game
-const KEY = 'sky-ace-save';
-export const save = Object.assign({ credits: 0, jets: ['kestrel'], weapons: ['dagger'], jet: 'kestrel', weapon: 'dagger', stage: 0, best: {}, rank: {}, flown: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
-export const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
+const KEY = 'sky-ace-save', store = globalThis.localStorage;
+export const save = Object.assign({ credits: 0, jets: ['f16'], weapons: ['amraam'], jet: 'f16', weapon: 'amraam', stage: 0, best: {}, rank: {}, flown: false, shop: {}, run: null, wars: 0, far: 0 }, JSON.parse(store?.getItem(KEY) || '{}'));
+// jets and missiles bought in version 2 become their nearest real aircraft
+const OLD = { kestrel: 'f16', swift: 'f18', bastion: 'a10', nightjar: 'f22', dagger: 'amraam', swarm: 'phoenix', lance: 'maverick' }, up = (k) => OLD[k] || k;
+save.jets = [...new Set(save.jets.map(up))]; save.weapons = [...new Set(save.weapons.map(up))]; save.jet = up(save.jet); save.weapon = up(save.weapon);
+export const persist = () => store?.setItem(KEY, JSON.stringify(save));

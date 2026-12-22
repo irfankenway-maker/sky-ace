@@ -6,7 +6,7 @@ import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 d = sys.argv[1]; out = os.path.join(os.path.dirname(__file__), '../public/audio/radio'); os.makedirs(out, exist_ok=True)
 k = Kokoro(f'{d}/kokoro.onnx', f'{d}/voices.bin')
-CAST = {'Sable': ('bf_emma', 1.12, 'en-gb'), 'Rook': ('am_michael', 1.06, 'en-us'), 'Juno': ('af_nova', 1.16, 'en-us'), 'Magpie': ('af_nicole', 1.0, 'en-us')}
+CAST = {'Sable': ('bf_emma', 1.12, 'en-gb'), 'Rook': ('am_michael', 1.06, 'en-us'), 'Juno': ('af_nova', 1.16, 'en-us'), 'Brick': ('am_onyx', 1.08, 'en-us'), 'Magpie': ('af_nicole', 1.0, 'en-us')}
 FX = 'highpass=f=380,lowpass=f=3300,acompressor=threshold=-24dB:ratio=6:makeup=9,asoftclip=type=tanh,loudnorm=I=-17:TP=-2'
 GHOST = 'highpass=f=240,lowpass=f=5200,aecho=0.8:0.5:46|92:0.35|0.2,vibrato=f=5:d=0.12'
 rng = np.random.default_rng(1); keep = set()

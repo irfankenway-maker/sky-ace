@@ -1,12 +1,18 @@
 # Sky Ace
 
-A low-poly air combat game for phones. You are Comet, the newest pilot in Halcyon squadron: six story missions over five maps, four jets, three missile types and one very large drone. It installs as a web app and works offline.
+A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squadron, with three wingmen who follow your orders. It installs as a web app and works offline.
 
-- **Left thumb**: drag sideways to roll, pull down to climb. Roll into a turn, then pull.
-- **Right thumb**: guns, missile, boost and brake. Hold a target in the ring until it locks, then launch.
-- You can loop, stall and crash. **Easy steering** in Settings levels the jet for you and keeps it off the rocks.
-- Enemy missiles lose you if you turn hard or hide in a cloud.
-- Keyboard: arrows or WASD, Space to fire, E for a missile, Shift to boost, Q to brake, P to pause.
+- **Campaign**: six story missions over five maps, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
+- **Long War**: a run of seven random sorties. Pick a route and an upgrade each time. One life, but credits, jets and permanent upgrades stay.
+- **Hangar**: F-16C, F/A-18E, A-10C, F-14D, Su-35S and F-22A, three special missiles, and permanent upgrades.
+
+## Controls
+
+- **Left thumb**: drag to turn, climb and dive. Let go and the jet levels itself. Collision help steers you off cliffs and buildings.
+- **Right thumb**: missile (launch when the seeker turns red), special missile, target (tap for the next one, hold to look at it), and a throttle: top half boosts, bottom half brakes. Guns fire by themselves.
+- **Squadron button**: attack my target, pick your own targets, cover me, form up on me.
+- Settings has **Expert flight** (roll, pull, stall), and switches for automatic guns and collision help.
+- Keyboard: arrows or WASD, Space guns, E missile, R special, T next target, F look at it, Shift boost, Q brake, 1 to 4 orders, P pause.
 
 ## Run it
 
@@ -21,8 +27,8 @@ Built with Three.js and Vite. The models, terrain and sound effects are made in 
 
 | File | What it does |
 |---|---|
-| `src/campaign.js` | Story, missions, radio lines, jets, missiles, prices, saved progress |
-| `src/game.js` | Flight, weapons, drones, mission. Balance numbers are at the top |
+| `src/campaign.js` | Story, missions, Long War, upgrades, radio lines, jets, missiles, prices, saved progress |
+| `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
 | `src/world.js` | The five maps |
-| `src/models.js`, `src/fx.js`, `src/sky.js` | Jets and drones, smoke and explosions, skies |
+| `src/models.js`, `src/fx.js`, `src/sky.js` | Jets and enemies, smoke and explosions, skies |
 | `src/audio.js`, `src/hud.js`, `src/input.js` | Sound, on-screen display, controls |
