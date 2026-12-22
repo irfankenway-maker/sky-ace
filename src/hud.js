@@ -1,0 +1,50 @@
+import * as THREE from 'three';
+const v = new THREE.Vector3(), f = new THREE.Vector3(), TAU = Math.PI * 2;
+const LIGHT = '#fff3e2', LOCK = '#7df0e0', FOE = '#ff4a4a', INK = 'rgba(36,26,61,.55)';
+
+export class Hud {
+  constructor(cv) { this.cv = cv; this.x = cv.getContext('2d'); this.ox = 20; }
+  size(w, h) { const d = Math.min(devicePixelRatio || 1, 2); this.w = w; this.h = h; this.cv.width = w * d; this.cv.height = h * d; this.x.setTransform(d, 0, 0, d, 0, 0); this.ox = Math.max(20, parseFloat(getComputedStyle(document.getElementById('stats')).left) - 92 || 20); }
+  clear() { this.x.clearRect(0, 0, this.w, this.h); }
+  proj(p, cam) { v.copy(p).project(cam); f.copy(p).applyMatrix4(cam.matrixWorldInverse); return { x: (v.x * .5 + .5) * this.w, y: (-v.y * .5 + .5) * this.h, back: f.z > 0 }; }
+  draw(g, cam, dirOf) {
+    const c = this.x, { w, h } = this, t = g.t; this.clear(); if (g.dead) return;
+    c.lineCap = 'round'; c.textAlign = 'center'; c.font = '700 15px "Saira Extra Condensed",sans-serif';
+    const stroke = (col, lw) => { c.strokeStyle = INK; c.lineWidth = lw + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
+    // gunsight
+    const p = g.p; dirOf(p.yaw, p.pitch, v).multiplyScalar(420).add(p.pos); const s = this.proj(v.clone(), cam); this.sight = s;
+    if (!g.result) {
+      c.beginPath(); c.arc(s.x, s.y, 15, 0, TAU); for (const [a, b] of [[1, 0], [-1, 0], [0, 1]]) { c.moveTo(s.x + a * 15, s.y + b * 15); c.lineTo(s.x + a * 24, s.y + b * 24); } stroke(LIGHT, 2);
+      c.beginPath(); c.arc(s.x, s.y, 1.8, 0, TAU); c.fillStyle = LIGHT; c.fill();
+    }
+    // drones: corner brackets on screen, chevrons round the edge when they are not
+    for (const d of g.drones) {
+      const q = this.proj(d.pos, cam), on = !q.back && q.x > 12 && q.x < w - 12 && q.y > 8 && q.y < h - 8, tgt = d === g.target;
+      if (on) {
+        const r = Math.max(9, Math.min(46, d.T.r * 420 / d.dist)); c.beginPath();
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = q.x + a * r, y = q.y + b * r, k = r * .45; c.moveTo(x, y + -b * k); c.lineTo(x, y); c.lineTo(x - a * k, y); }
+        stroke(tgt && g.locked ? LOCK : LIGHT, tgt ? 2.6 : 1.5);
+        if (tgt) {
+          const R = r + 34 * (1 - g.lock) + 9; if (g.ammo > 0) { c.beginPath(); c.arc(q.x, q.y, R, -Math.PI / 2, -Math.PI / 2 + TAU * g.lock); stroke(g.locked ? LOCK : LIGHT, 2.4); }
+          if (d.hp < d.T.hp) { c.fillStyle = INK; c.fillRect(q.x - 18, q.y + r + 6, 36, 4); c.fillStyle = LIGHT; c.fillRect(q.x - 18, q.y + r + 6, 36 * d.hp / d.T.hp, 4); }
+          const y = q.y - R - 6 < 76 ? q.y + R + 18 : q.y - R - 6; c.lineWidth = 3; c.strokeStyle = INK; const txt = g.locked ? 'Locked' : d.T.name; c.strokeText(txt, q.x, y); c.fillStyle = g.locked ? LOCK : LIGHT; c.fillText(txt, q.x, y);
+        }
+      } else this.edge(q, FOE, 8);
+    }
+    if (g.inc) { const q = this.proj(g.inc.p, cam); if (Math.sin(t * 22) > -.3) this.edge(q, '#ff2f45', 14); }
+    this.radar(g);
+  }
+  edge(q, col, s) {
+    const c = this.x, cx = this.w / 2, cy = this.h / 2; let dx = q.x - cx, dy = q.y - cy; if (q.back) { dx = -dx; dy = -dy; if (Math.abs(dy) < 40) dy = 40; }
+    const a = Math.atan2(dy, dx), x = cx + Math.cos(a) * this.w * .27, y = cy + Math.sin(a) * this.h * .36;
+    c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * .7, -s); c.lineTo(-s * .2, 0); c.lineTo(-s * .7, s); c.closePath(); c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.fill(); c.restore();
+  }
+  radar(g) {
+    const c = this.x, R = 37, x = this.ox + R, y = 14 + R, p = g.p; c.save(); c.beginPath(); c.arc(x, y, R, 0, TAU); c.fillStyle = 'rgba(36,26,61,.5)'; c.fill(); c.strokeStyle = 'rgba(255,243,226,.55)'; c.lineWidth = 1.5; c.stroke(); c.clip();
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x - 26, y - R); c.lineTo(x + 26, y - R); c.fillStyle = 'rgba(255,243,226,.12)'; c.fill();
+    const co = Math.cos(p.yaw), si = Math.sin(p.yaw);
+    const put = (o, r, col) => { const dx = o.x - p.pos.x, dz = o.z - p.pos.z; let a = (dx * co - dz * si) / 1200 * R, b = (dx * si + dz * co) / 1200 * R; const l = Math.hypot(a, b), m = R - 4; if (l > m) { a *= m / l; b *= m / l; } c.beginPath(); c.arc(x + a, y + b, r, 0, TAU); c.fillStyle = col; c.fill(); };
+    for (const d of g.drones) put(d.pos, d.type === 'mantis' ? 4 : 2.8, d === g.target ? LIGHT : FOE); if (g.inc) put(g.inc.p, 3, '#ff2f45');
+    c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 4, y + 4); c.lineTo(x - 4, y + 4); c.closePath(); c.fillStyle = LIGHT; c.fill(); c.restore();
+  }
+}

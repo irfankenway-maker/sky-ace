@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Sky Ace</title>
+<meta name="description" content="Dogfight drones through sunset canyons. Three minutes, one jet.">
+<meta name="theme-color" content="#241a3d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+</head>
+<body>
+<canvas id="gl" aria-label="Sky Ace game view"></canvas>
+<div id="cloud"></div><div id="hurt"></div>
+<canvas id="hud"></canvas>
+
+<div id="play" hidden>
+  <div id="pad"></div>
+  <div id="stick"><i id="knob"></i></div>
+  <div id="stickHint" aria-hidden="true"><i></i></div>
+  <button id="fire" class="ctl" aria-label="Fire guns"><svg viewBox="0 0 24 24"><path d="M12 2.5c1.6 1.7 2.4 3.7 2.4 6v5.2H9.6V8.500c0-2.300.8-4.300 2.400-6zM9.600 15.500h4.800v6H9.600z"/></svg></button>
+  <button id="missile" class="ctl" aria-label="Launch missile"><svg viewBox="0 0 24 24"><path d="M20.500 3.500c-4 .2-6.900 1.700-9.200 4.400L6.400 13.500l4.100 4.100 5.600-4.900c2.700-2.300 4.200-5.200 4.400-9.200zM6.300 10.200 3.500 11l-.9 3 3.200-.5zM13.800 17.700l-.8 2.800-3 .9.500-3.200zM6 15.500c-1.800.8-2.500 2.500-2.700 5.200 2.700-.2 4.400-.9 5.200-2.700z"/></svg><span id="ammo"><i></i><i></i><i></i><i></i></span></button>
+  <button id="boost" class="ctl" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="m12 3 7 8h-4.200L12 7.800 9.200 11H5zM12 11.500l7 8h-4.200L12 16.300l-2.800 3.200H5z"/></svg><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" pathLength="100"/></svg></button>
+  <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+  <div id="stats"><div id="hull"><i></i></div><b id="score">0</b></div>
+  <div id="clock"><b id="time">3:00</b><span id="left"></span></div>
+  <div id="say" role="status"></div>
+  <div id="coach"></div>
+</div>
+
+<main id="menu" class="screen">
+  <h1>Sky Ace</h1>
+  <p id="pitch">Eighteen drones. Three minutes. Clear the canyon.</p>
+  <p id="best" hidden></p>
+  <div class="acts"><button id="go" class="big">Take off</button><div class="row"><button id="install" class="txt" hidden>Install app</button><button id="opt" class="txt">Settings</button></div></div>
+</main>
+
+<section id="pause" class="screen dim" hidden aria-labelledby="pauseT">
+  <h2 id="pauseT">Paused</h2>
+  <div id="opts">
+    <label><span>Sound effects</span><input type="checkbox" id="sSound"></label>
+    <label><span>Music</span><input type="checkbox" id="sMusic"></label>
+    <label><span>Vibration</span><input type="checkbox" id="sBuzz"></label>
+    <label><span>Drag down to climb</span><input type="checkbox" id="sInv"></label>
+    <label class="rng"><span>Steering</span><input type="range" id="sSens" min=".6" max="1.6" step=".1"></label>
+  </div>
+  <div class="acts"><button id="resume" class="big">Keep flying</button><div class="row"><button id="again" class="txt">Restart</button><button id="quit" class="txt">Main menu</button></div></div>
+</section>
+
+<section id="end" class="screen dim" hidden aria-labelledby="endT">
+  <div><h2 id="endT"></h2><p id="endP"></p><div id="stars" role="img"></div></div>
+  <dl id="tally"></dl>
+  <div class="acts"><button id="retry" class="big">Fly again</button><div class="row"><button id="home" class="txt">Main menu</button></div></div>
+</section>
+
+<div id="rotate"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v14h10V5z"/></svg><p>Turn your phone sideways to fly</p></div>
+<div id="boot"><p>Fuelling up</p></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
