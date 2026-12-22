@@ -62,6 +62,7 @@ function tone(t, dur, type, f0, f1, vol) {
 const bank = {
   gun: (t) => { nz(t, .07, 'bandpass', 1900, 700, .34, .8); tone(t, .06, 'square', 210, 80, .13); },
   hit: (t) => tone(t, .05, 'triangle', 1500, 900, .16),
+  thunder: (t, v) => { nz(t, .5, 'lowpass', 900, 200, .5 * v); nz(t + .12, 3.2, 'lowpass', 320, 40, 1 * v); tone(t + .1, 1.6, 'sine', 62, 26, .5 * v); },
   boom: (t, v) => { nz(t, 1.1, 'lowpass', 1500, 60, .95 * v); tone(t, .7, 'sine', 120, 28, .8 * v); nz(t, .12, 'highpass', 2500, 900, .3 * v); },
   missile: (t) => { nz(t, .9, 'bandpass', 500, 2600, .5, 1.4); tone(t, .3, 'sawtooth', 160, 60, .2); },
   tick: (t) => tone(t, .045, 'square', 1150, 1150, .07),

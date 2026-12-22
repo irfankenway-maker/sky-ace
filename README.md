@@ -2,8 +2,9 @@
 
 A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squadron, with three wingmen who follow your orders. It installs as a web app and works offline.
 
-- **Campaign**: six story missions over five maps, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
+- **Campaign**: nine story missions over farmland, desert, islands, sea ice, canyon plains and four cities, at different times of day and in different weather, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
 - **Long War**: a run of seven random sorties. Pick a route and an upgrade each time. One life, but credits, jets and permanent upgrades stay.
+- **Places**: ten maps and ten skies (sunrise, clear day, noon, golden hour, sunset, dusk, moonlight, cold morning, storm, northern lights). Long War mixes them and avoids repeats.
 - **Hangar**: F-16C, F/A-18E, A-10C, F-14D, Su-35S and F-22A, three special missiles, and permanent upgrades.
 
 ## Controls
@@ -17,7 +18,7 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 
 ## Steam Deck
 
-Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). To publish a new one, change the version in `deck/package.json` and push a tag such as `v3.1.0`.
+Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). To publish a new one, change the version in `deck/package.json` and push to `main`.
 
 ## Run it
 
@@ -26,7 +27,7 @@ npm install
 npm run dev
 ```
 
-`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium).
+`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place.
 
 Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are recorded with Eleven v4, following the acting notes in `tools/direction.txt`. After changing a radio line, record it as `KEY.mp3` and run `node tools/lines.mjs | python tools/voices.py RECORDINGS_DIR` with the recordings of every line.
 
@@ -34,7 +35,7 @@ Built with Three.js and Vite. The models, terrain and sound effects are made in 
 |---|---|
 | `src/campaign.js` | Story, missions, Long War, upgrades, radio lines, jets, missiles, prices, saved progress |
 | `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
-| `src/world.js` | The five maps |
+| `src/world.js`, `src/places.js` | The land of the ten maps; what stands and moves on it (towns, roads, traffic, trees, weather) |
 | `src/models.js`, `src/fx.js`, `src/sky.js` | Jets and enemies, smoke and explosions, skies |
 | `src/audio.js`, `src/hud.js` | Sound, on-screen display |
 | `src/input.js`, `src/pad.js` | Touch and keyboard, controller |

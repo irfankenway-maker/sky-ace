@@ -248,7 +248,7 @@ export class Game {
     for (let i = B.length - 1; i >= 0; i--) {
       const o = B[i]; o.life -= dt; b.copy(o.p); o.p.addScaledVector(o.v, dt); let dead = o.life <= 0;
       if (!dead && !o.foe && !o.ally) for (const d of this.drones) if (segDist(b, o.p, d.pos) < d.T.r) { dead = true; this.hits++; this.hitT = .16; this.fx.spark(o.p.lerp(d.pos, .5), 3, [1, .8, .4]); play('hit'); this.damage(d, o.dmg); break; }
-      if (!dead && o.p.y < Math.max(0, heightAt(o.p.x, o.p.z))) { dead = true; if (!o.foe) this.fx.p(o.p.x, o.p.y + 2, o.p.z, 0, 20, 0, .5, 4, 15, this.world.id === 'islands' || this.world.id === 'ice' ? [.85, .92, .96] : [.72, .45, .33], .6); }
+      if (!dead && o.p.y < Math.max(0, heightAt(o.p.x, o.p.z))) { dead = true; if (!o.foe) this.fx.p(o.p.x, o.p.y + 2, o.p.z, 0, 20, 0, .5, 4, 15, this.world.wet ? [.85, .92, .96] : [.72, .45, .33], .6); }
       if (!dead && o.foe && live && segDist(b, o.p, p.pos) < 6) { dead = true; this.hurt(o.dmg); this.fx.spark(o.p, 5); }
       if (dead) { B[i] = B[B.length - 1]; B.pop(); }
     }

@@ -39,7 +39,7 @@ const title = (() => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false })); m.renderOrder = 2; cam.add(m); return m;
 })();
 
-let titleT = 0;
+let titleT = 0, rumble; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let box = null, W, H, dpr = Math.min(devicePixelRatio || 1, 2);
 function resize(e) {
   if (e && desktop) dpr = Math.min(devicePixelRatio || 1, 2);   // docking to a TV changes the pixel density
@@ -72,9 +72,11 @@ async function immerse() {
   try { immerse.wake = await navigator.wakeLock.request('screen'); } catch {}
 }
 const STAR = '<path d="M12 2l3 6.600 7 .8-5.200 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L2 9.400l7-.8z"/>', star = (f) => `<svg class="${f ? 'f' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`;
-const SWATCH = { canyon: 'linear-gradient(#6d3f7a,#e8685a 55%,#b75440 56%,#6d2f3d)', islands: 'linear-gradient(#2f7cc0,#a8dbe0 55%,#1f8f9a 56%,#0c5a72)', ice: 'linear-gradient(#3b4d92,#f0b0b0 55%,#cddcf0 56%,#62729a)', night: 'linear-gradient(#0c1030,#33507a 55%,#33304a 56%,#171a33)', city: 'linear-gradient(#1a1440,#e0605a 55%,#2a2440 56%,#14102a)' };
+// A mission card shows its own sky above its own ground.
+const GROUND = { canyon: '#b75440', night: '#b75440', islands: '#1f9aa8', farm: '#8fb552', desert: '#e2b473', lakes: '#b8702e', ice: '#dcebf6', city: '#6a7488', town: '#b86a4c', gulf: '#dcc294' }, rgb = (c) => `rgb(${c.map((x) => Math.round(x * 255)).join(' ')})`;
+const SWATCH = (m) => { const S = SKIES[m.palette ?? MAPS[m.map].sky], g = GROUND[m.map], dark = Math.round(8 + (S.night > .8 ? 62 : S.night > .4 ? 36 : 0)); return `linear-gradient(${rgb(S.cols[6])},${rgb(S.cols[5])} 30%,${rgb(S.cols[1])} 55%,color-mix(in srgb,${g},#0a0d22 ${dark}%) 56%,color-mix(in srgb,${g},#0a0d22 ${dark + 26}%))`; };
 function openMap() {
-  $('list').innerHTML = MISSIONS.map((m, i) => `<li style="--n:${i}"><button data-i="${i}" class="${i === save.stage ? 'next' : ''}" style="--g:${m.palette === 3 ? SWATCH.night : SWATCH[m.map]}" ${i > save.stage ? 'disabled' : ''} aria-label="Mission ${i + 1}, ${m.title}, ${i > save.stage ? 'locked' : `${save.rank[m.id] || 0} of 3 stars`}"><i>${i + 1}</i><b>${m.title}</b><span>${i > save.stage ? '' : [1, 2, 3].map((k) => star(k <= (save.rank[m.id] || 0))).join('')}</span></button></li>`).join('');
+  $('list').innerHTML = MISSIONS.map((m, i) => `<li style="--n:${i}"><button data-i="${i}" class="${i === save.stage ? 'next' : ''}" style="--g:${SWATCH(m)}" ${i > save.stage ? 'disabled' : ''} aria-label="Mission ${i + 1}, ${m.title}, ${i > save.stage ? 'locked' : `${save.rank[m.id] || 0} of 3 stars`}"><i>${i + 1}</i><b>${m.title}</b><span>${i > save.stage ? '' : [1, 2, 3].map((k) => star(k <= (save.rank[m.id] || 0))).join('')}</span></button></li>`).join('');
   setState('map');
 }
 $('list').onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { audio.play('tap'); openBrief(+b.dataset.i); } };
@@ -102,7 +104,6 @@ $('racks').onclick = (e) => { const b = e.target.closest('button'); if (b?.datas
 $('take').onclick = () => { const K = view.kind; if (K === 'shop') { const c = shopCost(view.id); if (save.credits < c || (save.shop[view.id] || 0) >= shopMax(view.id)) return; save.credits -= c; save.shop[view.id] = (save.shop[view.id] || 0) + 1; audio.play('buy'); persist(); return paintHangar(); } const jet = K === 'jet', list = jet ? save.jets : save.weapons, x = (jet ? JETS : WEAPONS)[view.id]; if (!list.includes(view.id)) { if (save.credits < x.cost) return; save.credits -= x.cost; list.push(view.id); audio.play('buy'); } else audio.play('tap'); save[jet ? 'jet' : 'weapon'] = view.id; persist(); paintHangar(); };
 
 // ---- the Long War: random sorties, an upgrade after each, one life
-const GRAD = (m) => (m.palette === 3 || m.map === 'night' ? SWATCH.night : SWATCH[m.map]);
 function newRun() { save.run = { step: 0, boons: {}, hull: 1, lives: save.shop.life || 0, kills: 0, routes: routes(0), draft: null, picks: save.shop.start || 0 }; if (save.run.picks) save.run.draft = draw({}); persist(); }
 function openRun() {
   const r = save.run; if (r?.draft) return openDraft(); war = !!r; sel = 0; setState('run'); $('runGo').textContent = r ? 'Take off' : 'Start the run'; $('runQuit').hidden = !r; $('routes').hidden = $('track').hidden = !r; $('kit').hidden = !r;
@@ -110,7 +111,7 @@ function openRun() {
 }
 function paintRun() {
   const r = save.run; $('track').innerHTML = Array.from({ length: RUN_LEN }, (_, i) => `<li class="${i < r.step ? 'done' : i === r.step ? 'now' : ''}"></li>`).join('');
-  $('routes').innerHTML = r.routes.map((m, i) => `<li style="--n:${i}"><button data-i="${i}" class="${i === sel ? 'sel' : ''}" style="--g:${GRAD(m)}"><b>${m.title}</b><p>${m.brief}</p><small>${m.place}${m.pay > 1 ? `, pays ${m.pay} times as much` : ''}</small></button></li>`).join('');
+  $('routes').innerHTML = r.routes.map((m, i) => `<li style="--n:${i}"><button data-i="${i}" class="${i === sel ? 'sel' : ''}" style="--g:${SWATCH(m)}"><b>${m.title}</b><p>${m.brief}</p><small>${m.place}${m.pay > 1 ? `, pays ${m.pay} times as much` : ''}</small></button></li>`).join('');
   $('kit').innerHTML = `<span class="hp">Hull ${Math.round(r.hull * 100)}%${r.lives ? ', second chance ready' : ''}</span>` + Object.entries(r.boons).map(([k, n]) => `<span>${BOONS[k].name}${n > 1 ? ` ${n}` : ''}</span>`).join('');
 }
 $('routes').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sel = +b.dataset.i; audio.play('tap'); for (const x of $('routes').querySelectorAll('button')) x.classList.toggle('sel', x === b); };
@@ -185,7 +186,7 @@ function finish() {
   ended = true; const r = game.result, win = r === 'win', m = mission(), run = war ? save.run : null, first = !run && win && pick === save.stage, record = !run && game.score > (save.best[m.id] || 0), before = save.credits;
   save.credits += game.credits; save.flown = true; if (win && !run) { save.best[m.id] = Math.max(save.best[m.id] || 0, game.score); save.rank[m.id] = Math.max(save.rank[m.id] || 0, game.stars); if (first) save.stage++; }
   const last = run ? run.step === RUN_LEN - 1 : pick === MISSIONS.length - 1; let over = false;
-  if (run) { save.far = Math.max(save.far, run.step + 1); if (win && !last) { run.step++; run.hull = Math.min(1, game.hull / game.hullMax + .25); run.draft = draw(run.boons); run.routes = routes(run.step); } else { over = true; if (win) save.wars++; save.run = null; } } persist();
+  if (run) { save.far = Math.max(save.far, run.step + 1); if (win && !last) { run.step++; run.hull = Math.min(1, game.hull / game.hullMax + .25); run.draft = draw(run.boons); run.seen = [m.map, ...(run.seen || [])].slice(0, 3); run.routes = routes(run.step, run.seen); } else { over = true; if (win) save.wars++; save.run = null; } } persist();
   $('endT').textContent = win ? (last ? (run ? 'You won the war' : 'Leviathan is down') : run ? 'Sortie complete' : 'Mission complete') : r === 'time' ? 'They got away' : game.crashed ? 'You crashed' : 'Shot down';
   const now = [...Object.entries(JETS).filter(([id]) => !save.jets.includes(id)), ...Object.entries(WEAPONS).filter(([id]) => !save.weapons.includes(id))].map(([, x]) => x).filter((x) => x.cost <= save.credits && x.cost > before);
   const lost = r === 'time' ? 'Boost between targets, and order your squadron to split up.' : game.crashed ? settings.help ? 'Use the brake before you dive at a ground target.' : 'Pull up when the red warning shows, or turn on Collision help in Settings.' : 'Turn hard when you hear a missile, or order your squadron to cover you.';
@@ -234,7 +235,7 @@ if (desktop) { $('quitGame').hidden = false; $('quitGame').onclick = () => windo
 let last = performance.now(), slowMs = 16, frames = 0, hold = 0, wait = 600, before = 0, capped = false;
 function tick(dt) {
   if (state === 'pause' && !settingsOnly) return; if (game.menuSlow) dt *= .3;
-  if (!debug || !window.bot || window.bot.off) readInput(); game.hitT -= dt; game.pro = settings.expert; game.coaching = coach > 0; game.step(dt); fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets); sky.material.uniforms.t.value += dt; world.update(game.t); radio.step(dt);
+  if (!debug || !window.bot || window.bot.off) readInput(); game.hitT -= dt; game.pro = settings.expert; game.coaching = coach > 0; game.step(dt); fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets); sky.material.uniforms.t.value += dt; world.update(game.t); sky.material.uniforms.fl.value = calm ? 0 : world.flash * .6; if (world.thunder !== rumble) { rumble = world.thunder; if (rumble && state !== 'menu') audio.play('thunder'); } radio.step(dt);
   if (title.visible) { titleT = Math.min(1, titleT + dt / 1.2); const e = (1 - titleT) ** 4; title.position.set(0, title.userData.y + e * 30 + Math.sin(game.t * .5) * .25, -58 - e * 420); title.rotation.set(-e * .9, Math.sin(game.t * .35) * .035, 0); title.material.opacity = Math.min(1, titleT * 4); }
   if (state === 'play') { paintHud(); cam.updateMatrixWorld(); hud.draw(game, cam, dirOf); if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = ''; if (coach && STEPS[coach - 1][2]()) { coach++; paintCoach(); } if (game.result && game.result !== 'win' && !ended && game.endT > 2) finish(); else if (game.result && !ended && game.endT > 3 && (!radio.q.length || game.endT > 16)) { if (radio.t <= 0 || game.endT > 16) finish(); } }
   paintOver(); audio.engine(state === 'play' && !game.dead, game.boosting, Math.min(1, Math.abs(game.g - 1) / 7), game.p.speed);
