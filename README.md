@@ -11,8 +11,13 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Left thumb**: drag to turn, climb and dive. Let go and the jet levels itself. Collision help steers you off cliffs and buildings.
 - **Right thumb**: missile (launch when the seeker turns red), special missile, target (tap for the next one, hold to look at it), and a throttle: top half boosts, bottom half brakes. Guns fire by themselves.
 - **Squadron button**: attack my target, pick your own targets, cover me, form up on me.
+- **Controller**: left stick steers, R2 and L2 boost and brake, B missile, X special, Y target, A guns, D-pad squadron orders, right stick looks around.
 - Settings has **Expert flight** (roll, pull, stall), and switches for automatic guns and collision help.
 - Keyboard: arrows or WASD, Space guns, E missile, R special, T next target, F look at it, Shift boost, Q brake, 1 to 4 orders, P pause.
+
+## Steam Deck
+
+Download `SkyAce-SteamDeck.AppImage` from [Releases](../../releases/latest); the setup steps are on that page. It is the same game in an Electron window (`deck/`). To publish a new one, change the version in `deck/package.json` and push a tag such as `v3.1.0`.
 
 ## Run it
 
@@ -31,4 +36,5 @@ Built with Three.js and Vite. The models, terrain and sound effects are made in 
 | `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
 | `src/world.js` | The five maps |
 | `src/models.js`, `src/fx.js`, `src/sky.js` | Jets and enemies, smoke and explosions, skies |
-| `src/audio.js`, `src/hud.js`, `src/input.js` | Sound, on-screen display, controls |
+| `src/audio.js`, `src/hud.js` | Sound, on-screen display |
+| `src/input.js`, `src/pad.js` | Touch and keyboard, controller |

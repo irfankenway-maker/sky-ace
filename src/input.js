@@ -2,20 +2,21 @@
 export const input = { x: 0, y: 0, fire: false, boost: false, brake: false, missile: false, special: false, next: false, watch: false, active: false };
 export const settings = Object.assign({ pull: true, expert: false, autogun: true, help: true, sens: 1, sound: true, music: true, voice: true, buzz: true }, JSON.parse(localStorage.getItem('sky-ace-settings') || '{}'));
 export const saveSettings = () => localStorage.setItem('sky-ace-settings', JSON.stringify(settings));
-export const buzz = (p) => { if (settings.buzz) navigator.vibrate?.(p); };
+export const haptic = { fn: null }, stick = { x: 0, y: 0 };   // filled in by the controller
+export const buzz = (p) => { if (settings.buzz) { navigator.vibrate?.(p); haptic.fn?.(p); } };
 
 const R = 58, keys = new Set();
 let sid = null, ox = 0, oy = 0, tx = 0, ty = 0;
 export function initInput(els) {
-  const { pad, stick, knob, fire, missile, special, target, thr } = els;
+  const { pad, stick: ring, knob, fire, missile, special, target, thr } = els;
   const move = (e) => {
     let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
-    if (l > R) { ox += dx * (1 - R / l); oy += dy * (1 - R / l); dx *= R / l; dy *= R / l; stick.style.transform = `translate(${ox}px,${oy}px)`; }
+    if (l > R) { ox += dx * (1 - R / l); oy += dy * (1 - R / l); dx *= R / l; dy *= R / l; ring.style.transform = `translate(${ox}px,${oy}px)`; }
     knob.style.transform = `translate(${dx}px,${dy}px)`; tx = dx / R; ty = -dy / R;
   };
-  pad.addEventListener('pointerdown', (e) => { if (sid !== null) return; sid = e.pointerId; pad.setPointerCapture(sid); ox = e.clientX; oy = e.clientY; stick.classList.add('on'); input.active = true; stick.style.transform = `translate(${ox}px,${oy}px)`; move(e); });
+  pad.addEventListener('pointerdown', (e) => { if (sid !== null) return; sid = e.pointerId; pad.setPointerCapture(sid); ox = e.clientX; oy = e.clientY; ring.classList.add('on'); input.active = true; ring.style.transform = `translate(${ox}px,${oy}px)`; move(e); });
   pad.addEventListener('pointermove', (e) => { if (e.pointerId === sid) move(e); });
-  const up = (e) => { if (e.pointerId !== sid) return; sid = null; tx = ty = 0; stick.classList.remove('on'); knob.style.transform = ''; };
+  const up = (e) => { if (e.pointerId !== sid) return; sid = null; tx = ty = 0; ring.classList.remove('on'); knob.style.transform = ''; };
   pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
   const hold = (el, k) => {
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); input[k] = true; el.classList.add('down'); });
@@ -41,7 +42,7 @@ export function releaseAll() { keys.clear(); input.fire = input.boost = input.br
 const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.35);
 export function readInput() {
   const k = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);
-  const x = tx + k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), y = ty + k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS');
+  const x = tx + stick.x + k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), y = ty + stick.y + k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS');
   const c = (v) => Math.max(-1, Math.min(1, v));
   input.x = c(curve(c(x)) * settings.sens); input.y = c(curve(c(y)) * settings.sens) * (settings.pull ? -1 : 1);
 }

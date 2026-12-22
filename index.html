@@ -36,13 +36,14 @@
   <div id="alarm"></div>
   <div id="say"></div>
   <div id="coach"></div>
+  <div id="dpad" aria-hidden="true"></div>
 </div>
 
 <main id="menu" class="screen">
   <h1>Sky Ace</h1>
   <p id="pitch"></p>
   <p class="purse" id="purse1"></p>
-  <div class="acts"><button id="war" class="big alt">Long War</button><button id="go" class="big">Fly</button><div class="row"><button id="install" class="txt" hidden>Install app</button><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button></div></div>
+  <div class="acts"><button id="war" class="big alt">Long War</button><button id="go" class="big">Fly</button><div class="row"><button id="install" class="txt" hidden>Install app</button><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="quitGame" class="txt" hidden>Quit</button></div></div>
 </main>
 
 <section id="map" class="screen dim2" hidden aria-labelledby="mapT">
@@ -97,6 +98,7 @@
   <div class="acts"><button id="retry" class="big">Fly again</button><div class="row"><button id="endHangar" class="txt">Hangar</button><button id="home" class="txt">Main menu</button></div></div>
 </section>
 
+<div id="legend" hidden></div>
 <div id="rotate"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v14h10V5z"/></svg><p>Turn your phone sideways to fly</p></div>
 <div id="boot"><p>Fuelling up</p></div>
 <script type="module" src="/src/main.js"></script>

@@ -1,0 +1,28 @@
+# Builds the Steam Deck download and puts it on the releases page. Push a tag such as v3.1.0 to publish.
+name: Steam Deck download
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm ci
+        working-directory: deck
+      - run: npm run build
+        working-directory: deck
+      - name: Start it once and fly
+        run: |
+          sudo apt-get update && sudo apt-get install -y openbox xvfb
+          npm install --no-save playwright-core
+          xvfb-run -a -s "-screen 0 1280x800x24" sh -c "openbox & sleep 1; node scripts/download.mjs deck/out/SkyAce-SteamDeck.AppImage"
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" deck/out/SkyAce-SteamDeck.AppImage --title "Sky Ace ${GITHUB_REF_NAME#v}" --notes-file deck/NOTES.md

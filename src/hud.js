@@ -4,7 +4,7 @@ const LIGHT = '#fff3e2', FOE = '#ff4a4a', GREEN = '#a4ffb0', INK = 'rgba(36,26,6
 
 export class Hud {
   constructor(cv) { this.cv = cv; this.x = cv.getContext('2d'); this.ox = 20; }
-  size(w, h) { const d = Math.min(devicePixelRatio || 1, 2); this.w = w; this.h = h; this.cv.width = w * d; this.cv.height = h * d; this.x.setTransform(d, 0, 0, d, 0, 0); this.ox = Math.max(20, parseFloat(getComputedStyle(document.getElementById('stats')).left) - 92 || 20); }
+  size(w, h, box) { const d = Math.min(devicePixelRatio || 1, 2), k = d / (devicePixelRatio || 1); this.w = w; this.h = h; this.cv.width = box ? Math.round(box[0] * k) : w * d; this.cv.height = box ? Math.round(box[1] * k) : h * d; this.x.setTransform(d, 0, 0, d, 0, 0); this.ox = Math.max(20, parseFloat(getComputedStyle(document.getElementById('stats')).left) - 92 || 20); }
   clear() { this.x.clearRect(0, 0, this.w, this.h); }
   proj(p, cam) { v.copy(p).project(cam); f.copy(p).applyMatrix4(cam.matrixWorldInverse); return { x: (v.x * .5 + .5) * this.w, y: (-v.y * .5 + .5) * this.h, back: f.z > 0 }; }
   draw(g, cam, dirOf) {

@@ -2,3 +2,5 @@ node_modules
 dist
 .vercel
 shots
+deck/dist
+deck/out

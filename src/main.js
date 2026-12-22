@@ -11,6 +11,7 @@ import { Hud } from './hud.js';
 import { JETS, WEAPONS, MISSIONS, ORDERS, BOONS, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, save, persist } from './campaign.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
 import * as audio from './audio.js';
+import { pad, desktop, initPad, pollPad, setMode, ORDER_KEYS } from './pad.js';
 
 const $ = (id) => document.getElementById(id), debug = new URLSearchParams(location.search).has('debug'), num = (x) => x.toLocaleString('en');
 await Promise.all([600, 700, 800].map((w) => document.fonts.load(`${w} 20px "Saira Extra Condensed"`))).catch(() => {});
@@ -39,19 +40,22 @@ const title = (() => {
 })();
 
 let titleT = 0;
-let W, H, dpr = Math.min(devicePixelRatio || 1, 2);
-function resize() {
-  W = innerWidth; H = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); hud.size(W, H);
-  const D = 58, vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(24)), vw = vh * cam.aspect, k = Math.min(vw * .84 / 3.2, vh * .74); title.scale.setScalar(k); title.userData.y = vh * .13;
+let box = null, W, H, dpr = Math.min(devicePixelRatio || 1, 2);
+function resize(e) {
+  if (e && desktop) dpr = Math.min(devicePixelRatio || 1, 2);   // docking to a TV changes the pixel density
+  W = innerWidth; H = innerHeight; const k = dpr / (devicePixelRatio || 1); if (box) renderer.setDrawingBufferSize((box[0] * k + .01) / dpr, (box[1] * k + .01) / dpr, dpr); else { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); } cam.aspect = W / H; cam.updateProjectionMatrix(); hud.size(W, H, box);
+  const D = 58, vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(24)), vw = vh * cam.aspect, tk = Math.min(vw * .84 / 3.2, vh * .74); title.scale.setScalar(tk); title.userData.y = vh * .13;
 }
 addEventListener('resize', resize); resize();
+// Exact screen pixels, so a zoomed window is not a pixel short and soft.
+if (desktop) new ResizeObserver((e) => { const b = e[0].devicePixelContentBoxSize?.[0]; if (b && Math.abs(b.inlineSize - innerWidth * devicePixelRatio) < 4) { box = [b.inlineSize, b.blockSize]; resize(true); } }).observe($('gl'), { box: 'device-pixel-content-box' });
 
 // ---------------------------------------------------------------- screens
 const SCREENS = ['menu', 'map', 'brief', 'hangar', 'run', 'draft', 'pause', 'end', 'play'], FLYING = ['play', 'pause'];
 let state = 'menu', pick = Math.min(save.stage, MISSIONS.length - 1), backTo = 'menu', settingsOnly = false, ended = false, sayT = 0, coach = 0, war = false, sel = 0;
 const mission = () => (war ? save.run.routes[sel] : MISSIONS[pick]);
 function setState(s) {
-  state = s; for (const k of SCREENS) $(k).hidden = k !== s; if (s === 'menu' && !title.visible) titleT = 0; title.visible = s === 'menu'; if (s === 'hangar' || s === 'brief') game.reveal = 0; game.show = s === 'hangar' ? 1 : 0; document.body.classList.toggle('manual', !settings.autogun); $('fire').hidden = settings.autogun; closeOrders(); if (s !== 'play') { hud.clear(); releaseAll(); }
+  state = s; for (const k of SCREENS) $(k).hidden = k !== s; if (s === 'menu' && !title.visible) titleT = 0; title.visible = s === 'menu'; if (s === 'hangar' || s === 'brief') game.reveal = 0; game.show = s === 'hangar' ? 1 : 0; document.body.classList.toggle('manual', !settings.autogun); $('fire').hidden = settings.autogun; closeOrders(); if (s !== 'play') { hud.clear(); releaseAll(); } paintLegend();
   $('purse1').textContent = $('purse2').textContent = `${num(save.credits)} credits`; $('purse1').hidden = !save.flown;
 }
 // Swapping maps takes a moment on a phone, so cover it.
@@ -62,6 +66,7 @@ function paintMenu() {
   $('war').textContent = save.run ? 'Resume war' : 'Long War'; $('pitch').textContent = all ? 'The sky is yours, Comet. The Long War is waiting.' : save.stage ? `Next: ${m.title}` : 'You are Comet, call sign of the newest pilot in Halcyon squadron.';
 }
 async function immerse() {
+  if (desktop) return;
   try { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {}
   try { await screen.orientation.lock('landscape'); } catch {}
   try { immerse.wake = await navigator.wakeLock.request('screen'); } catch {}
@@ -121,7 +126,7 @@ let sure = 0; $('runQuit').onclick = () => { if (performance.now() > sure) { sur
 
 function takeOff() {
   const m = mission(); audio.startAudio(); audio.play('tap'); immerse();
-  return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); hud.size(W, H); game.start(m, save.jet, save.weapon, war ? save.run : null); ended = false; $('say').className = ''; $('wingT').textContent = squad(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'battle'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win)); if (!save.flown) startCoach(); }, m);
+  return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); hud.size(W, H, box); game.start(m, save.jet, save.weapon, war ? save.run : null); ended = false; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'battle'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win)); if (!save.flown) startCoach(); }, m);
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
 function openPause() { setState('pause'); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; }
@@ -159,6 +164,7 @@ const radio = {
 function closeOrders() { $('orders').hidden = true; $('orderBtn').classList.remove('on'); game.menuSlow = false; }
 $('orderBtn').onpointerdown = (e) => { e.preventDefault(); if (!$('orders').hidden) return closeOrders(); audio.play('tap'); $('orders').innerHTML = ORDERS.map((o, i) => `<button data-o="${o.id}" class="${game.order === o.id ? 'sel' : ''}" style="animation-delay:${i * 30}ms">${o.name}</button>`).join(''); $('orders').hidden = false; $('orderBtn').classList.add('on'); game.menuSlow = true; };
 const squad = (o) => `Squadron: ${o.name.toLowerCase()}`;
+const paintOrder = (o) => { $('wingT').textContent = squad(o); for (const e of $('dpad').children) e.classList?.toggle('sel', e.dataset.o === o.id); };
 const give = (id) => { closeOrders(); if (state === 'play' && !game.result) game.setOrder(id); };
 $('orders').onpointerdown = (e) => { e.preventDefault(); const b = e.target.closest('button'); if (b) give(b.dataset.o); };
 addEventListener('keydown', (e) => { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && state === 'play') give(ORDERS[i].id); });
@@ -170,7 +176,7 @@ game.onEvent = (k, d, now) => {
   if (k === 'note' || k === 'nolock') say(d, '', 1.3);
   if (k === 'hit') say('Hit', '', .8);
   if (k === 'miss') say('Missed', '', .8);
-  if (k === 'order') { radio.push([d], true); $('wingT').textContent = squad(now); }
+  if (k === 'order') { radio.push([d], true); paintOrder(now); }
   if (k === 'kill') say(`${d.name} destroyed +${num(d.pts)}${d.combo > 1 ? ` (x${d.combo})` : ''}`, 'kill', 1.4);
   if (k === 'end') audio.music(d === 'win' ? 'win' : 'lose', false);
 };
@@ -191,7 +197,8 @@ function finish() {
   const next = !run && win && !last; $('retry').textContent = run ? (over ? 'New run' : 'Choose an upgrade') : next ? 'Next mission' : 'Fly again'; $('retry').dataset.next = next ? 1 : ''; $('retry').dataset.run = run ? 1 : ''; $('end').classList.toggle('won', win); setState('end');
 }
 // First flight only: one hint at a time, each cleared by doing it.
-const STEPS = [['l', () => 'Drag sideways to turn', () => Math.abs(input.x) > .5], ['l', () => settings.pull ? 'Pull down to climb, push up to dive' : 'Push up to climb, pull down to dive', () => Math.abs(input.y) > .5], ['f', () => 'Hold the enemy in view until the seeker turns red, then launch', () => game.missiles.some((m) => m.on && m.who === 'me')], ['f', () => 'Tap for the next target, hold to look at it', () => input.next || input.watch || game.pickT > 0], ['b', () => 'Top half boosts, bottom half brakes', () => input.boost || input.brake], ['o', () => 'Give your squadron an order', () => game.orderT > 0]];
+const P = (a, b) => (pad.on ? a : b);
+const STEPS = [['l', () => P('Turn with the left stick', 'Drag sideways to turn'), () => Math.abs(input.x) > .5], ['l', () => settings.pull ? P('Pull back to climb, push forward to dive', 'Pull down to climb, push up to dive') : P('Push forward to climb, pull back to dive', 'Push up to climb, pull down to dive'), () => Math.abs(input.y) > .5], ['f', () => P('Hold the enemy in view until the seeker turns red, then press B', 'Hold the enemy in view until the seeker turns red, then launch'), () => game.missiles.some((m) => m.on && m.who === 'me')], ['f', () => P('Tap Y for the next target, hold Y to look at it', 'Tap for the next target, hold to look at it'), () => input.next || input.watch || game.pickT > 0], ['b', () => P('Hold R2 to boost, L2 to brake', 'Top half boosts, bottom half brakes'), () => input.boost || input.brake], ['o', () => P('Order your squadron with the D-pad', 'Give your squadron an order'), () => game.orderT > 0]];
 function startCoach() { coach = 1; paintCoach(); }
 function paintCoach() { const s = STEPS[coach - 1]; $('coach').innerHTML = s ? `<span class="${s[0]}">${s[1]()}</span>` : ''; if (!s) coach = 0; }
 
@@ -215,26 +222,36 @@ function paintOver() { set('cl', FLYING.includes(state) ? Math.round(game.cloud 
 
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr') });
 
+// ---------------------------------------------------------------- controller
+const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
+function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, state === 'pause' && settingsOnly && k === 'B' ? 'Done' : t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Sky Ace in Steam.</span>' : ''; }
+initPad({ state: () => state, pause, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, changed: () => { paintLegend(); if (coach) paintCoach(); } });
+$('dpad').innerHTML = Object.entries(ORDER_KEYS).map(([k, id]) => `<b data-o="${id}" class="d${k}">${{ attack: 'Attack mine', split: 'Free fire', cover: 'Cover me', form: 'Form up' }[id]}</b>`).join('') + '<svg viewBox="0 0 60 60"><path d="M21 3h18v18h18v18H39v18H21V39H3V21h18z"/></svg>';
+if (desktop) { $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
+
 // ---------------------------------------------------------------- loop
-let last = performance.now(), slowMs = 16, frames = 0;
+let last = performance.now(), slowMs = 16, frames = 0, hold = 0, wait = 600, before = 0, capped = false;
 function tick(dt) {
   if (state === 'pause' && !settingsOnly) return; if (game.menuSlow) dt *= .3;
-  if (!debug || !window.bot) readInput(); game.hitT -= dt; game.pro = settings.expert; game.coaching = coach > 0; game.step(dt); fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets); sky.material.uniforms.t.value += dt; world.update(game.t); radio.step(dt);
+  if (!debug || !window.bot || window.bot.off) readInput(); game.hitT -= dt; game.pro = settings.expert; game.coaching = coach > 0; game.step(dt); fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets); sky.material.uniforms.t.value += dt; world.update(game.t); radio.step(dt);
   if (title.visible) { titleT = Math.min(1, titleT + dt / 1.2); const e = (1 - titleT) ** 4; title.position.set(0, title.userData.y + e * 30 + Math.sin(game.t * .5) * .25, -58 - e * 420); title.rotation.set(-e * .9, Math.sin(game.t * .35) * .035, 0); title.material.opacity = Math.min(1, titleT * 4); }
   if (state === 'play') { paintHud(); cam.updateMatrixWorld(); hud.draw(game, cam, dirOf); if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = ''; if (coach && STEPS[coach - 1][2]()) { coach++; paintCoach(); } if (game.result && game.result !== 'win' && !ended && game.endT > 2) finish(); else if (game.result && !ended && game.endT > 3 && (!radio.q.length || game.endT > 16)) { if (radio.t <= 0 || game.endT > 16) finish(); } }
   paintOver(); audio.engine(state === 'play' && !game.dead, game.boosting, Math.min(1, Math.abs(game.g - 1) / 7), game.p.speed);
 }
 function frame(t) {
   requestAnimationFrame(frame); const ms = t - last; last = t; const dt = Math.min(ms / 1000, .05); if (dt <= 0 || document.hidden) return;
-  tick(dt); if (state !== 'pause' || settingsOnly) renderer.render(scene, cam);
-  // drop resolution, never frame rate, if the phone gets hot
-  if (ms < 200) slowMs += (ms - slowMs) * .04; if (++frames > 90 && !debug) { frames = 0; const c = Math.min(devicePixelRatio || 1, 2); if (slowMs > 19 && dpr > 1) { dpr = Math.max(1, dpr - .25); resize(); } else if (slowMs < 12 && dpr < c) { dpr = Math.min(c, dpr + .25); resize(); } }
+  pollPad(dt); tick(dt); if (state !== 'pause' || settingsOnly) renderer.render(scene, cam);
+  // drop resolution, never frame rate, if the device gets hot; undo it if that did not help, as with a frame rate limit
+  if (ms < 200) slowMs += (ms - slowMs) * .04; hold--; if (++frames > 90 && !debug && !capped) {
+    frames = 0; const c = Math.min(devicePixelRatio || 1, 2), low = Math.min(c, desktop ? c * .75 : 1);
+    if (before && slowMs > before * .94 && slowMs > 19) { dpr = c; capped = true; resize(); } else if (slowMs > 19 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < 17.6 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
+  }
 }
-await goMenu(); if (debug) window.sa = { height: heightAt, game, input, settings, cam, renderer, scene, tick, render: () => renderer.render(scene, cam), setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { pad, pollPad, get state() { return state; }, height: heightAt, game, input, settings, cam, renderer, scene, tick, render: () => renderer.render(scene, cam), setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; $('install').hidden = false; });
 $('install').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('install').hidden = true; };
 addEventListener('appinstalled', () => ($('install').hidden = true));
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js');
+if ('serviceWorker' in navigator && import.meta.env.PROD && !desktop) navigator.serviceWorker.register('/sw.js');

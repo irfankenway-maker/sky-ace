@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pad } from './pad.js';
 import { ARENA, heightAt, normalAt, cloudiness } from './world.js';
 import { makeJet, makeDrone, makeMissile, makeLeviathan, LEV } from './models.js';
 import { JETS, WEAPONS, CALLS, ORDERS, mods } from './campaign.js';
@@ -409,7 +410,10 @@ export class Game {
     b.copy(p.pos).addScaledVector(a, -(33 + this.boosting * 6 - this.braking * 5)).addScaledVector(up, 10.4); b.y = Math.max(b.y, heightAt(b.x, b.z) + 5, 4);
     this.camPos.copy(b); cam.position.copy(b); cam.up.copy(up); if (this.view > .02 && this.target) { n.subVectors(this.target.pos, p.pos).normalize(); se.copy(p.pos).addScaledVector(n, -36).addScaledVector(Y, 9); se.y = Math.max(se.y, heightAt(se.x, se.z) + 5); cam.position.lerp(se, this.view); q1.setFromRotationMatrix(M4.lookAt(cam.position, c.copy(p.pos).addScaledVector(a, 260).addScaledVector(up, 1), up)); q2.setFromRotationMatrix(M4.lookAt(cam.position, this.target.pos, Y)); cam.quaternion.copy(q1).slerp(q2, this.view); return this.jolt(cam); }
     c.copy(p.pos).addScaledVector(a, 260).addScaledVector(up, 1); cam.lookAt(c);
-    const f = 56 + this.boosting * 15 - this.braking * 4; if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6, dt); cam.updateProjectionMatrix(); } this.jolt(cam);
+    const f = 56 + this.boosting * 15 - this.braking * 4; if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6, dt); cam.updateProjectionMatrix(); }
+    // the right stick swings the camera around the jet
+    const lk = this.lk ||= { x: 0, y: 0 }; lk.x = damp(lk.x, pad.look.x, 9, dt); lk.y = damp(lk.y, pad.look.y, 9, dt); if (Math.hypot(lk.x, lk.y) > .01 && this.view < .5) { q1.setFromAxisAngle(up, -lk.x * 2.7); rt.set(1, 0, 0).applyQuaternion(cam.quaternion); q2.setFromAxisAngle(rt, -lk.y * .9); q1.multiply(q2); cam.position.sub(p.pos).applyQuaternion(q1).add(p.pos); cam.position.y = Math.max(cam.position.y, heightAt(cam.position.x, cam.position.z) + 5, 4); cam.quaternion.premultiply(q1); }
+    this.jolt(cam);
   }
   jolt(cam) { const s = this.shake * this.shake; if (s > .001) { cam.rotateX(Math.sin(this.t * 71) * s * .05); cam.rotateY(Math.sin(this.t * 57 + 2) * s * .05); cam.rotateZ(Math.sin(this.t * 49 + 4) * s * .06); } }
 }
