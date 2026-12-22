@@ -1,106 +1,35 @@
 calm, urgent|Halcyon flight, Sable. Orchard fighters in the canyon. You're cleared to engage.
-steady, warm|Copy, Sable. Comet, you've got the lead today. Give the orders, we'll follow.
-eager|MiG twenty-ones, dead ahead! They're old, but they bite.
-gruff, amused|Tanks on the river road. Leave some for me, will you?
 tense|More fighters. One of them's a Fulcrum, and it's carrying missiles.
-impressed, relieved|Canyon's clear. Not bad. Not bad at all.
 calm, urgent|Halcyon, Orchard ships are moving along the coast. Come home and refuel.
 businesslike|Two radar stations and a group of frigates. Take them all out.
-wry|Pretty place. Shame about the guns.
-gruff chuckle|I see a frigate. That's a lot of paint to scratch.
 satisfied, urgent|Radars are blind! Two more ships, further out.
-delighted laugh|And they're swimming home! Beautiful shooting!
 thoughtful, uneasy|Strange. Their pilots fly like ours. Somebody trained them well.
 grave, urgent|Heavy bombers, heading for Meridian City. If they clear the mountains, we can't stop them.
-stern warning|The escorts carry missiles. When you hear that warning, turn hard, and don't stop turning.
-laughing, teasing|Those propellers are louder than you, Brick!
 quiet, cold, amused|You climb too early, Comet. I taught you better than that.
-shaken, under his breath|That voice... no. That's not possible.
 relieved sigh|Bombers down. The city's safe tonight.
-nervous, incredulous|Um... is nobody going to talk about the voice?
-quiet, sad|Magpie taught half of us to fly. She went missing nine years ago.
 hushed, tense|Missile sites on the canyon floor. Stay low, and the rim will hide you.
-low, wary|Magpie wrote the book on night flying. She'll be expecting us.
-whispering, tense|I can see the launch lights. Straight down the river.
 whispering, intimate|Lower, Comet. The rock is your friend.
-baffled|Did she just... give you advice?
-firm, tense|Last group. Focus.
 relieved, proud|All launchers destroyed! The way north is open.
 cold, inviting|Good. Now come up here... and show me.
 playful, menacing|Halcyon flight. Same rules as always. Last one flying buys the coffee.
-pained, firm|She's not on our side any more, Comet. Remember that.
-nervous, fast|Three on us! The black one's... just watching.
 pleased, cold|Better. You've stopped flying in straight lines.
 deadly calm|My turn.
-quiet, serious|She's all yours, Comet. Call us in if you need us.
 breathless, proud|There it is. That's the turn I could never teach.
-relieved, emotional|I see a parachute! She made it out.
 alarmed, stunned|Halcyon... something enormous just lifted out of the bay.
 urgent, commanding|All aircraft, Leviathan is over the bay! Break the four engines, and the core will open!
-awestruck, frightened|It's the size of my home town...
-dry, determined|Then you know your way around. Comet, lead us in!
-gruff, urgent|Engines first! Watch those turrets!
 shouting, urgent|All four engines are gone! The core is open! Hit it now!
-screaming encouragement|Go, Comet, go! Go!
-overjoyed, screaming|It's going down! It's going down in the bay!
 overwhelmed, relieved|Orchard aircraft are turning for home. It's over, Halcyon. It's over.
-tired, warm laugh|Comet, this is Rook. First coffee's on me.
 calm, urgent|Enemy fighters in your area. Clear the sky.
-relieved, warm|Sky's ours. Good work.
 businesslike, urgent|Armour on the ground. Break the column!
-gruff chuckle|Scrap metal. Lovely.
 tense|Missile sites are active! Take out the launchers!
 pleased|Air defences are down. Nicely done.
 businesslike|Frigates in the water. Sink them.
-laughing|Nothing left but bubbles!
 urgent, alarmed|Bombers inbound! Don't let them through!
 relieved, grateful|All bombers down! The city thanks you.
 worried|Be careful. That one's got a lot of kills painted on the nose.
-impressed, laughing|You just beat an ace, Comet!
-sharp, focused|Copy! Going for your target.
-excited|On it, Comet!
-gruff, determined|With you. Engaging!
-focused|Splitting up. Good hunting.
-gleeful|Finally! Mine, mine, mine!
-gruff, eager|I'll find something big.
-steady, reassuring|I've got your back.
-warm, alert|Watching your tail, Comet!
-gruff, fierce|Nobody gets past me.
-calm|Forming up on your wing.
-cheerful|Back in formation!
-gruff, warm|Tucked in, right behind you.
-thrilled|Nice kill!
-sharp, pleased|Good hit! Next!
-satisfied|Target destroyed!
-laughing|Ooh, that one felt it!
-impressed|Clean shooting, Comet!
-shouting, thrilled|Splash one!
-gruff laugh|Boom! Lovely.
-laughing, playful|Hey! Leave some for the rest of us!
-impressed, warm|Now that's flying!
-gruff laugh|Somebody stop Comet! Actually... don't.
-shouting|Fox two!
-shouting, excited|Fox two, fox two!
-shouting, gruff|Missile away!
-triumphant|Splash one for Rook!
-ecstatic, breathless|Got one! Did you see that?!
-gruff, satisfied|That's one less.
 shouting, alarmed|Missile! Break, break!
-shouting, alarmed|Missile on you, Comet! Turn! Turn!
-screaming, panicked|Missile, missile! Get out of there!
 shouting, alarmed|Missile launch, from the ground!
-shouting, gruff|Missile coming up from the ground!
-breathless, relieved laugh|It missed! Oh... that was way too close!
-relieved exhale|Good break!
-out of breath, relieved|Flares out! You're clear.
-straining, cheeky|That missile's mine! You're welcome!
-straining, gruff|Pulled it off you! Keep going!
-shouting, worried|You're hit bad, Comet! Get clear!
 urgent, frightened|Comet, your hull's failing! Pull back!
 urgent, sharp|You're stalling! Nose down, full power!
-sharp warning|Too slow, Comet! Nose down!
 tense|Thirty seconds, Halcyon!
-disbelieving laugh, shouting|Comet's still flying! How are you still flying?!
-devastated, voice breaking|Comet is down. I repeat... Comet is down.
-panicked, voice breaking|No, no, no... Comet!
 defeated, quiet|They're through. We... we lost them.

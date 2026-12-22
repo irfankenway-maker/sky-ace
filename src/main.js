@@ -173,7 +173,7 @@ let sure = 0; $('runQuit').onclick = () => { if (performance.now() > sure) { sur
 
 function takeOff() {
   const m = mission(); audio.startAudio(); audio.play('tap'); immerse();
-  return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); paintView(); hud.size(W, H, box); game.eye.copy(seat.eye(save.jet)); game.start(m, save.jet, save.weapon, war ? save.run : null); seat.warm(save.jet, renderer, game); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); for (const i of [0, 1, 2]) delete memo['rail' + i]; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win)); if (!save.flown) startCoach(); }, m);
+  return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); paintView(); hud.size(W, H, box); game.eye.copy(seat.eye(save.jet)); game.start(m, save.jet, save.weapon, war ? save.run : null); seat.warm(save.jet, renderer, game); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); for (const i of [0, 1, 2]) delete memo['rail' + i]; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win || [])); if (!save.flown) startCoach(); }, m);
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
 function openPause() { setState('pause'); paintLevel(); $('toKeys').hidden = !(desktop || pad.seen); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; }
@@ -268,7 +268,7 @@ game.onEvent = (k, d, now) => {
   if (k === 'note' || k === 'nolock') say(d, '', 1.3);
   if (k === 'hit') say('Hit', '', .8);
   if (k === 'miss') say('Missed', '', .8);
-  if (k === 'order') { radio.push([d], true); paintOrder(now); }
+  if (k === 'order') { say(squad(d), '', 1.6); paintOrder(d); }
   if (k === 'kill') say(`${d.name} destroyed +${num(d.pts)}${d.combo > 1 ? ` (x${d.combo})` : ''}`, 'kill', 1.4);
   if (k === 'end') audio.music(d === 'win' ? 'win' : 'lose', false);
 };

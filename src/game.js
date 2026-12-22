@@ -272,7 +272,7 @@ export class Game {
   }
   blast(at, R, dmg, first, k = .35) { this.fx.boom(at, k); play('boom', k * .8); if (first) this.damage(first, dmg); for (const o of [...this.drones]) if (o !== first && o.pos.distanceTo(at) < R + o.T.r) this.damage(o, dmg * .7); }
   hot() { return this.M.streak ? 1 + Math.min(.4, this.combo * .08) : 1; }
-  setOrder(id) { this.order = id; this.orderT = this.t; const o = ORDERS.find((x) => x.id === id); for (const f of this.allies) { f.tg = null; f.away = 0; f.msl = Math.min(f.msl, 1.5 + f.i); } this.onEvent('order', any(o.ack), o); }
+  setOrder(id) { this.order = id; this.orderT = this.t; const o = ORDERS.find((x) => x.id === id); for (const f of this.allies) { f.tg = null; f.away = 0; f.msl = Math.min(f.msl, 1.5 + f.i); } this.onEvent('order', o); }
   launch(who, target, pos, vel, W) { const m = this.missiles.find((x) => !x.on && x.who === who); if (!m) return null; m.on = true; m.t = 0; m.tg = target; m.W = W; m.p.copy(pos); m.v.copy(vel).multiplyScalar(who === 'foe' ? 1.1 : 1.25); if (m.v.length() < 60) m.v.set(0, 90, 0); const bomb = W.kind === 'bomb', u = m.m.userData; u.body.geometry = bomb ? bombGeo() : u.geo; u.flame.visible = !bomb; m.m.visible = true; m.sm = 0; m.lost = m.spoof = m.tried = false; m.from = target?.pos.distanceTo(pos) || 0; play(bomb ? 'drop' : 'missile', who === 'ally' ? .35 : 1); if (who === 'me') this.shake = Math.max(this.shake, .18); return m; }
   moveShots(dt) {
     const p = this.p, B = this.bullets, live = !this.dead && !this.result;
@@ -335,7 +335,7 @@ export class Game {
     else if (was > this.hullMax * .3 && this.hull <= this.hullMax * .3) this.call('low', true);
   }
   // short radio calls, spaced out so they never pile up
-  call(k, force) { if (!force && (this.t < this.callT || this.said[k] > this.t)) return; this.callT = this.t + 5; this.said[k] = this.t + (k === 'kill' ? 7 : 14); this.onEvent('call', any(CALLS[k])); }
+  call(k, force) { if (!CALLS[k] || !force && (this.t < this.callT || this.said[k] > this.t)) return; this.callT = this.t + 5; this.said[k] = this.t + 14; this.onEvent('call', any(CALLS[k])); }
 
   // ---------------------------------------------------------------- drones
   ai(dt) {
@@ -396,7 +396,7 @@ export class Game {
       this.steer(f, b, sp, 1.6, 0, dt); f.obj.position.copy(f.pos); f.obj.rotation.set(f.pitch, f.yaw, f.roll * .9, 'YXZ');
       if (t && !(f.away > 0)) { dirOf(f.yaw, f.pitch, n); c.subVectors(t.pos, f.pos).normalize(); const on = n.dot(c);
         if (near < 520 && f.gun <= 0 && on > .93) { f.burst = f.burst > 0 ? f.burst - 1 : 8; f.gun = f.burst ? .1 : 2.2; this.bullets.push({ p: f.pos.clone(), v: c.clone().multiplyScalar(900), life: near / 900, w: 1.4, len: 22, col: MINE, ally: true }); if (O === 'attack' || !t.must || t.hp > t.max * .15) this.damage(t, 1.3 * W, true); }
-        if (f.msl <= 0 && near < 1000 && near > 180 && on > .8 && this.sees(f.pos, t.pos)) { f.msl = (O === 'attack' ? 7 : 10) * this.M.foxes * (.85 + Math.random() * .4) * (this.level ? 1 : 1); this.launch('ally', t, f.pos, f.vel, { ...STD, dmg: 48 * W }); if (Math.random() < .5) this.onEvent('call', CALLS.fox[i]); } }
+        if (f.msl <= 0 && near < 1000 && near > 180 && on > .8 && this.sees(f.pos, t.pos)) { f.msl = (O === 'attack' ? 7 : 10) * this.M.foxes * (.85 + Math.random() * .4) * (this.level ? 1 : 1); this.launch('ally', t, f.pos, f.vel, { ...STD, dmg: 48 * W }); } }
       f.obj.userData.flames.forEach((m) => (m.scale.z = .8 + Math.random() * .2)); const sw = f.obj.userData.swing; if (sw) { const w = clamp((sp - 150) / 120, 0, 1) * .7; sw[0].rotation.y = -w; sw[1].rotation.y = w; }
     });
   }
@@ -431,7 +431,7 @@ export class Game {
   }
   finish(r) {
     this.result = r; this.endT = 0; this.stars = r !== 'win' ? 0 : 1 + (this.hull >= this.hullMax * .7) + (this.time >= this.timeMax * .5);
-    this.credits = Math.round(this.score / (r === 'win' ? 10 : 22) * this.M.pay * this.D.pay * (r === 'win' ? this.mission.pay || 1 : 1) / 10) * 10; this.onEvent('end', r); this.onEvent('radio', r === 'win' ? this.mission.win : r === 'time' ? CALLS.late : [any(CALLS.down)], true);
+    this.credits = Math.round(this.score / (r === 'win' ? 10 : 22) * this.M.pay * this.D.pay * (r === 'win' ? this.mission.pay || 1 : 1) / 10) * 10; this.onEvent('end', r); this.onEvent('radio', r === 'win' ? this.mission.win || [] : r === 'time' ? CALLS.late : [], true);
   }
 
   // ---------------------------------------------------------------- chase camera
