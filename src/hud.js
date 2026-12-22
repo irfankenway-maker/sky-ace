@@ -15,10 +15,12 @@ export class Hud {
     const p = g.p; dirOf(p.yaw, p.pitch, v).multiplyScalar(420).add(p.pos); const s = this.proj(v.clone(), cam); this.sight = s;
     if (!g.result) {
       c.beginPath(); c.arc(s.x, s.y, 15, 0, TAU); for (const [a, b] of [[1, 0], [-1, 0], [0, 1]]) { c.moveTo(s.x + a * 15, s.y + b * 15); c.lineTo(s.x + a * 24, s.y + b * 24); } stroke(LIGHT, 2);
+      if (g.hitT > 0) { const r = 6 + 9 * (1 - g.hitT / .16); c.beginPath(); for (const a of [-1, 1]) for (const b of [-1, 1]) { c.moveTo(s.x + a * r, s.y + b * r); c.lineTo(s.x + a * (r + 7), s.y + b * (r + 7)); } stroke('#ffd08a', 3); }
       c.beginPath(); c.arc(s.x, s.y, 1.8, 0, TAU); c.fillStyle = LIGHT; c.fill();
     }
+    if (!g.result) this.flight(g, cam, dirOf, s, stroke);
     // drones: corner brackets on screen, chevrons round the edge when they are not
-    for (const d of g.drones) {
+    for (const d of g.drones) { if (!d.must && d.dist > 1300) continue;
       const q = this.proj(d.pos, cam), on = !q.back && q.x > 12 && q.x < w - 12 && q.y > 8 && q.y < h - 8, tgt = d === g.target;
       if (on) {
         const r = Math.max(9, Math.min(46, d.T.r * 420 / d.dist)); c.beginPath();
@@ -29,10 +31,24 @@ export class Hud {
           if (d.hp < d.T.hp) { c.fillStyle = INK; c.fillRect(q.x - 18, q.y + r + 6, 36, 4); c.fillStyle = LIGHT; c.fillRect(q.x - 18, q.y + r + 6, 36 * d.hp / d.T.hp, 4); }
           const y = q.y - R - 6 < 76 ? q.y + R + 18 : q.y - R - 6; c.lineWidth = 3; c.strokeStyle = INK; const txt = g.locked ? 'Locked' : d.T.name; c.strokeText(txt, q.x, y); c.fillStyle = g.locked ? LOCK : LIGHT; c.fillText(txt, q.x, y);
         }
-      } else this.edge(q, FOE, 8);
+      } else if (d.must || d.dist < 700) this.edge(q, d.must ? FOE : '#ffb0a0', d.must ? 8 : 5);
     }
+    for (const f of g.allies) { const q = this.proj(f.pos, cam); if (q.back || g.coaching || f.pos.distanceTo(p.pos) > 700) continue; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText(f.name === 'rook' ? 'Rook' : 'Juno', q.x, q.y - 16); c.fillStyle = '#a9cdff'; c.fillText(f.name === 'rook' ? 'Rook' : 'Juno', q.x, q.y - 16); }
     if (g.inc) { const q = this.proj(g.inc.p, cam); if (Math.sin(t * 22) > -.3) this.edge(q, '#ff2f45', 14); }
     this.radar(g);
+  }
+  flight(g, cam, dirOf, s, stroke) {
+    const c = this.x, p = g.p, w = this.w;
+    // horizon and climb bars: drawn from real directions, so they roll and slide with the world
+    if (Math.abs(p.pitch) < 1.25) for (const deg of [-40, -20, 0, 20, 40]) {
+      const el = deg * Math.PI / 180; if (Math.abs(el - p.pitch) > .42) continue; const W = deg ? .075 : .2, gap = deg ? .035 : .075, pt = (o) => { dirOf(p.yaw + o, el, v).multiplyScalar(900).add(cam.position); return this.proj(v.clone(), cam); };
+      c.beginPath(); for (const k of [-1, 1]) { const A = pt(k * gap), B = pt(k * W); if (A.back || B.back) continue; c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); } c.globalAlpha = deg ? .45 : .7; stroke(LIGHT, deg ? 1.2 : 1.6); c.globalAlpha = 1;
+    }
+    const cx = w / 2, y = this.h * .47, off = Math.min(150, w * .19); c.font = '700 21px "Saira Extra Condensed",sans-serif'; c.lineWidth = 3; c.strokeStyle = INK;
+    const txt = (t, x, yy, al, col) => { c.textAlign = al; c.strokeText(t, x, yy); c.fillStyle = col; c.fillText(t, x, yy); };
+    txt(`${Math.round(p.speed * 6)}`, cx - off, y, 'right', g.stalled ? '#ff4a4a' : LIGHT); txt(`${Math.round(p.pos.y * 6 / 10) * 10}`, cx + off, y, 'left', g.pull ? '#ff4a4a' : LIGHT);
+    c.font = '600 13px "Saira Extra Condensed",sans-serif'; txt('Speed', cx - off, y + 15, 'right', LIGHT); txt('Height', cx + off, y + 15, 'left', LIGHT); if (g.g > 3) txt(`${g.g.toFixed(1)} G`, cx - off, y + 32, 'right', LIGHT);
+    c.textAlign = 'center'; c.font = '700 15px "Saira Extra Condensed",sans-serif';
   }
   edge(q, col, s) {
     const c = this.x, cx = this.w / 2, cy = this.h / 2; let dx = q.x - cx, dy = q.y - cy; if (q.back) { dx = -dx; dy = -dy; if (Math.abs(dy) < 40) dy = 40; }
@@ -44,7 +60,7 @@ export class Hud {
     c.beginPath(); c.moveTo(x, y); c.lineTo(x - 26, y - R); c.lineTo(x + 26, y - R); c.fillStyle = 'rgba(255,243,226,.12)'; c.fill();
     const co = Math.cos(p.yaw), si = Math.sin(p.yaw);
     const put = (o, r, col) => { const dx = o.x - p.pos.x, dz = o.z - p.pos.z; let a = (dx * co - dz * si) / 1200 * R, b = (dx * si + dz * co) / 1200 * R; const l = Math.hypot(a, b), m = R - 4; if (l > m) { a *= m / l; b *= m / l; } c.beginPath(); c.arc(x + a, y + b, r, 0, TAU); c.fillStyle = col; c.fill(); };
-    for (const d of g.drones) put(d.pos, d.type === 'mantis' ? 4 : 2.8, d === g.target ? LIGHT : FOE); if (g.inc) put(g.inc.p, 3, '#ff2f45');
+    for (const d of g.drones) put(d.pos, d.T.big || d.T.site || d.T.part ? 3.8 : 2.8, d === g.target ? LIGHT : d.must ? FOE : '#ffb0a0'); for (const f of g.allies) put(f.pos, 2.4, '#7db4ff'); if (g.inc) put(g.inc.p, 3, '#ff2f45');
     c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 4, y + 4); c.lineTo(x - 4, y + 4); c.closePath(); c.fillStyle = LIGHT; c.fill(); c.restore();
   }
 }

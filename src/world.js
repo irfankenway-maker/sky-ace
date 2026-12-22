@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SKY_GLSL, SUN, LIGHT } from './sky.js';
+import { SKY_GLSL, SKIES } from './sky.js';
 
 export const ARENA = 2400;            // the jet is turned back past this radius
 const CELL = 40, N = 240, HALF = (CELL * N) / 2;
-export const CLOUD_Y = 660;
 
 // ---- seeded noise ----
 export function rng(seed) {
@@ -24,7 +23,7 @@ function perlin(x, y) {
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const F = 1 / 1250;
-const field = (x, z) => perlin(x * F + 3.7, z * F + 9.1) + 0.22 * perlin(x * F * 2.4 + 40, z * F * 2.4);
+const field = (x0, z) => { const x = x0 + shift; return perlin(x * F + 3.7, z * F + 9.1) + 0.22 * perlin(x * F * 2.4 + 40, z * F * 2.4); };
 // Distance to the centre line of the nearest canyon.
 export function canyonDist(x, z) {
   const n = field(x, z), e = 12;
@@ -36,7 +35,7 @@ function canyonDir(x, z) {
   const gx = field(x + e, z) - n, gz = field(x, z + e) - n, l = Math.hypot(gx, gz) || 1;
   return [-gz / l, gx / l];
 }
-function rawHeight(x, z) {
+function canyonHeight(x, z) {
   const d = canyonDist(x, z);
   const w = 104 + 60 * perlin(x / 700 + 11, z / 700);
   let t = Math.min(1, Math.max(0, (d - w) / 125));
@@ -48,16 +47,55 @@ function rawHeight(x, z) {
   return floor + t * H + t * 16 * perlin(x / 110 + 9, z / 110);
 }
 
-const W = N + 1;
-const H = new Float32Array(W * W);
-for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = rawHeight(i * CELL - HALF, j * CELL - HALF);
+
+// ---- maps ----
+const hexes = (l) => l.map((h) => col(h));
+const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+const LOT = 64;                                   // city block size
+const RED = { strata: hexes(['#6d2f3d', '#93403c', '#b75440', '#d8794a', '#c25f42', '#e39a62', '#a94a3e', '#cf7048', '#eab07a']), top: hexes(['#d9935a', '#c67d50', '#a9764a']), low: hexes(['#8a9a55', '#5f8055', '#dba56c']) };
+const canyon = {
+  look: RED, plain: 270, cloudY: 660, raw: canyonHeight, node: (x, z, h) => canyonDist(x, z) < 22 && h < 25, arch: ['#b75440', '#d8794a', '#c25f42', '#a94a3e'], tree: '#4c7258',
+  site: (x, z, h) => h > 5 && h < 40 && canyonDist(x, z) < 90, low: 34, bank: 9,
+};
+export const MAPS = {
+  canyon: { ...canyon, sky: 0 },
+  night: { ...canyon, sky: 3, shift: 7300 },
+  islands: {
+    sky: 1, sea: true, cloudY: 640, low: 14, bank: 3, tree: '#3f8a52', arch: ['#c9b28c', '#b59a78', '#a08a72', '#d6c19a'],
+    look: { strata: hexes(['#c9b28c', '#a98f70', '#8f7c68', '#b39a7a', '#9a8672']), top: hexes(['#5ea04e', '#4a8c4a', '#7bb257']), low: hexes(['#f2dfb0', '#ead29a', '#f2dfb0']) },
+    raw(x, z) {
+      const n = perlin(x / 820 + 2, z / 820 + 6) + .34 * perlin(x / 300, z / 300 + 9) + .1 * perlin(x / 110, z / 110), k = smooth(.13, .24, n), hill = smooth(.2, .62, n);
+      return -26 + 32 * smooth(.02, .13, n) + k * 34 + hill * (190 + 160 * perlin(x / 210 + 4, z / 210)) + k * 14 * perlin(x / 70, z / 70);
+    },
+    node: (x, z, h) => h < 60, site: (x, z, h) => h > 5 && h < 130, archOk: (h) => h < -12,
+  },
+  ice: {
+    sky: 2, plain: -4, cloudY: 690, low: 12, bank: 2, tree: '#5d7f8c', snow: true,
+    look: { strata: hexes(['#5a6a8c', '#6c7ba0', '#7f8db0', '#62729a', '#8b99ba']), top: hexes(['#f3f6ff', '#e3eaf8', '#ffffff']), low: hexes(['#dfe9f6', '#cddcf0', '#e9f1fb']) },
+    raw(x, z) {
+      const w = 130 * perlin(x / 600 + 9, z / 600), r = 1 - Math.abs(perlin((x + w) / 780 + 1, (z - w) / 780 + 3)) * 2.6, r2 = 1 - Math.abs(perlin(x / 330 + 5, z / 330)) * 2.2, m = smooth(.18, .95, r);
+      return -9 + 24 * smooth(-.1, .25, r) + m * (300 + 250 * Math.max(0, r2)) + m * 30 * perlin(x / 90, z / 90);
+    },
+    node: (x, z, h) => h < 90, site: (x, z, h) => h > 5 && h < 120,
+  },
+  city: {
+    sky: 4, sea: true, cloudY: 900, low: 60, bank: -20, city: true,
+    look: { strata: hexes(['#3d3a55', '#4a4664']), top: hexes(['#3f4a55', '#4a5560', '#38424e']), low: hexes(['#454358', '#3b3a4e', '#4f4c62']) },
+    raw(x, z) { const n = perlin(x / 1300 + 3.2, z / 1300 + 8.4) + .3 * perlin(x / 420, z / 420 + 2); return -24 + 34 * smooth(-.06, .0, n); },
+    node: (x, z, h) => h < 40, site: (x, z, h) => h > 5,
+  },
+};
+
+const W = N + 1, H = new Float32Array(W * W), shade = new Float32Array(W * W), open = new Float32Array(W * W);
+let map = null, shift = 0, LIGHT, lots = null;
 // Each cell is split along the flatter diagonal so cliffs follow their contours.
 const diagAC = (a, b, c, d) => Math.abs(a - c) < Math.abs(b - d);
 
 export function heightAt(x, z) {
   const u = (x + HALF) / CELL, v = (z + HALF) / CELL;
   const i = Math.floor(u), j = Math.floor(v);
-  if (i < 0 || j < 0 || i >= N || j >= N) return 290;
+  if (i < 0 || j < 0 || i >= N || j >= N) return map.plain ?? -24;
+  if (lots) { const b = lots.get(Math.floor(x / LOT) * 4096 + Math.floor(z / LOT)); if (b && Math.abs(x - b.x) < b.w && Math.abs(z - b.z) < b.d) return b.top; }
   const fx = u - i, fz = v - j;
   const a = H[j * W + i], b = H[j * W + i + 1], c = H[(j + 1) * W + i + 1], d = H[(j + 1) * W + i];
   if (diagAC(a, b, c, d)) return fx > fz ? a + (b - a) * fx + (c - b) * fz : a + (c - d) * fx + (d - a) * fz;
@@ -69,8 +107,7 @@ export function normalAt(x, z, out) {
 }
 
 // ---- baked light: sun shadow and sky openness per grid point ----
-const shade = new Float32Array(W * W), open = new Float32Array(W * W);
-{
+function bake() {
   const hl = Math.hypot(LIGHT.x, LIGHT.z), dx = LIGHT.x / hl, dz = LIGHT.z / hl, slope = LIGHT.y / hl;
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
     const x = i * CELL - HALF, z = j * CELL - HALF, h = H[j * W + i];
@@ -83,10 +120,10 @@ const shade = new Float32Array(W * W), open = new Float32Array(W * W);
   }
 }
 
-const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-const STRATA = ['#6d2f3d', '#93403c', '#b75440', '#d8794a', '#c25f42', '#e39a62', '#a94a3e', '#cf7048', '#eab07a'].map(col);
-const TOP = [col('#d9935a'), col('#c67d50'), col('#a9764a')], SAND = col('#dba56c'), GREEN = col('#5f8055'), REED = col('#8a9a55');
-const SUNL = [2.05, 1.32, 0.80], SKYL = [0.50, 0.40, 0.66], BOUNCE = [0.30, 0.13, 0.10];
+const LAMP = [   // sun, sky and bounce light for each sky palette
+  [[2.05, 1.32, .80], [.50, .40, .66], [.30, .13, .10]], [[1.55, 1.36, 1.02], [.40, .56, .70], [.16, .2, .16]], [[1.3, .98, .86], [.42, .5, .80], [.2, .18, .24]],
+  [[.46, .62, 1.0], [.13, .19, .42], [.04, .05, .11]], [[1.1, .6, .55], [.32, .28, .56], [.15, .08, .15]]];
+let SUNL, SKYL, BOUNCE;
 
 function light(alb, nx, ny, nz, sh, op, out, o) {
   const ndl = Math.max(0, nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z) * sh;
@@ -96,7 +133,7 @@ function light(alb, nx, ny, nz, sh, op, out, o) {
 
 function terrain(group) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const C = 8, S = N / C, r = rng(5);
+  const C = 8, S = N / C, r = rng(5), L = map.look;
   const tmp = [0, 0, 0];
   for (let cj = 0; cj < C; cj++) for (let ci = 0; ci < C; ci++) {
     const pos = new Float32Array(S * S * 18), c = new Uint8Array(S * S * 18);
@@ -107,9 +144,9 @@ function terrain(group) {
       let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
       const mx = (P[0][0] + P[1][0] + P[2][0]) / 3, my = (P[0][1] + P[1][1] + P[2][1]) / 3, mz = (P[0][2] + P[1][2] + P[2][2]) / 3;
       let alb;
-      if (my < 34 && ny > 0.55) alb = my < 9 ? REED : (perlin(mx / 130, mz / 130 + 80) > 0.02 ? GREEN : SAND);
-      else if (ny > 0.8) alb = TOP[Math.min(2, Math.floor((perlin(mx / 240 + 7, mz / 240) + 0.5) * 3)) | 0] || TOP[0];
-      else alb = STRATA[Math.floor(Math.max(0, my + 14 * perlin(mx / 300, mz / 300)) / 31) % STRATA.length];
+      if (my < map.low && ny > 0.55) alb = L.low[my < map.bank ? 0 : perlin(mx / 130, mz / 130 + 80) > 0.02 ? 1 : 2];
+      else if (ny > (map.snow ? .66 : map.sea ? .74 : .8)) alb = L.top[Math.max(0, Math.min(2, Math.floor((perlin(mx / 240 + 7, mz / 240) + 0.5) * 3)))];
+      else alb = L.strata[Math.floor(Math.max(0, my + 14 * perlin(mx / 300, mz / 300)) / 31) % L.strata.length];
       const jit = 0.93 + r() * 0.14;
       for (const q of P) {
         pos[p] = q[0]; pos[p + 1] = q[1]; pos[p + 2] = q[2];
@@ -127,15 +164,14 @@ function terrain(group) {
     g.setAttribute('color', new THREE.BufferAttribute(c, 3, true));
     const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; group.add(m);
   }
-  // plain that carries the plateau on to the horizon
-  const ring = new THREE.RingGeometry(HALF * 0.99, 15000, 48, 1).rotateX(-Math.PI / 2);
-  const rm = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: '#a86a55' })); rm.position.y = 270; group.add(rm);
+  // plain that carries the land on to the horizon
+  if (map.plain !== undefined) { const ring = new THREE.RingGeometry(HALF * 0.99, 15000, 48, 1).rotateX(-Math.PI / 2), c = new THREE.Color(map.snow ? '#aab8d8' : map.sky === 3 ? '#1d2440' : '#a86a55'); const rm = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: c })); rm.position.y = map.plain; group.add(rm); }
 }
 
 function water(group) {
   const mat = new THREE.ShaderMaterial({
     fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 }, deep: { value: new THREE.Vector3(...[[.02, .10, .14], [.01, .24, .33], [.30, .42, .60], [.01, .02, .06], [.01, .02, .07]][map.sky]) }, glint: { value: new THREE.Vector3(...SKIES[map.sky].glow) } }]),
     vertexShader: `varying vec3 vW;
       #include <fog_pars_vertex>
       void main(){
@@ -144,7 +180,7 @@ function water(group) {
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `varying vec3 vW; uniform float t;
+    fragmentShader: `varying vec3 vW; uniform float t; uniform vec3 deep, glint;
 #include <fog_pars_fragment>
       void main(){
         vec3 V = normalize(vW - cameraPosition);
@@ -154,15 +190,15 @@ function water(group) {
         vec3 n = normalize(vec3((a*.05 + c2*.03)*far, 1.0, (b*.05 - c2*.03)*far));
         vec3 R = reflect(V, n); R.y = abs(R.y);
         float fr = 0.25 + 0.75*pow(1.0-max(dot(-V,n),0.0), 3.0);
-        vec3 c = mix(vec3(0.02,0.10,0.14), saSkyBase(R), fr);
-        float s = pow(max(dot(R, normalize(vec3(${SUN.x},${SUN.y + .12},${SUN.z}))),0.0), 90.0);
-        c += vec3(1.0,0.6,0.25)*s*1.6;
+        vec3 c = mix(deep, saSkyBase(R, fogColor.r), fr);
+        vec3 sn = saSun(fogColor.r); float s = pow(max(dot(R, normalize(sn + vec3(0.0, 0.06, 0.0))), 0.0), 90.0);
+        c += glint * s * 1.6;
         gl_FragColor = vec4(c,1.0);
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, HALF * 2).rotateX(-Math.PI / 2), mat);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(map.sea ? 30000 : HALF * 2, map.sea ? 30000 : HALF * 2).rotateX(-Math.PI / 2), mat);
   group.add(m); return mat;
 }
 
@@ -175,10 +211,10 @@ function paint(g, hex) {
 function props(group) {
   const r = rng(21), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const pine = mergeGeometries([paint(new THREE.CylinderGeometry(.5, .7, 4, 5).translate(0, 2, 0), '#6b3f38'), paint(new THREE.ConeGeometry(4, 9, 6).translate(0, 7, 0), '#4c7258'), paint(new THREE.ConeGeometry(3, 8, 6).translate(0, 11.5, 0), '#6b8f5c')]);
+  const pine = mergeGeometries([paint(new THREE.CylinderGeometry(.5, .7, 4, 5).translate(0, 2, 0), '#6b3f38'), paint(new THREE.ConeGeometry(4, 9, 6).translate(0, 7, 0), map.tree), paint(new THREE.ConeGeometry(3, 8, 6).translate(0, 11.5, 0), map.snow ? '#eef4ff' : '#6b8f5c')]);
   const scrub = paint(new THREE.IcosahedronGeometry(4, 0).scale(1.3, .8, 1.1).translate(0, 2, 0), '#8f8a4e');
   const spire = mergeGeometries([paint(new THREE.CylinderGeometry(7, 13, 34, 6).translate(0, 14, 0), '#b75440'), paint(new THREE.CylinderGeometry(9, 7.5, 13, 6).translate(1, 37, 0), '#d8794a'), paint(new THREE.CylinderGeometry(5, 9, 9, 6).translate(1, 48, 1), '#e39a62')]);
-  const sets = [[pine, 1100, (x, z, h) => h > 5 && h < 40 && canyonDist(x, z) > 40], [scrub, 700, (x, z, h) => h > 230], [spire, 90, (x, z, h) => h > 240]];
+  const sets = map.plain === 270 ? [[pine, 1100, (x, z, h) => h > 5 && h < 40 && canyonDist(x, z) > 40], [scrub, 700, (x, z, h) => h > 230], [spire, 90, (x, z, h) => h > 240]] : map.snow ? [[pine, 1300, (x, z, h) => h > 4 && h < 130]] : [[pine, 1500, (x, z, h) => h > 14 && h < 200]];
   for (const [g, count, ok] of sets) {
     const sectors = 9, lists = Array.from({ length: sectors }, () => []);
     let tries = 0, got = 0;
@@ -195,7 +231,7 @@ function props(group) {
 
 function clouds(group) {
   const r = rng(9), list = [];
-  const mat = new THREE.MeshLambertMaterial({ color: '#fff0e6', flatShading: true, emissive: '#8a4a63', emissiveIntensity: .55 });
+  const [pc, pe, pi] = SKIES[map.sky].puff, mat = new THREE.MeshLambertMaterial({ color: pc, flatShading: true, emissive: pe, emissiveIntensity: pi });
   const geos = [];
   for (let k = 0; k < 4; k++) {
     const parts = [], n = 7 + k;
@@ -208,9 +244,9 @@ function clouds(group) {
     const g = mergeGeometries(parts); g.deleteAttribute('uv'); g.computeVertexNormals(); geos.push(g);
   }
   const by = geos.map(() => []);
-  for (let i = 0; i < 74; i++) {
+  for (let i = 0; i < (map.city ? 44 : 74); i++) {
     const a = r() * 6.28, d = Math.sqrt(r()) * 3900, s = .8 + r() * 1.5;
-    const c = { x: Math.cos(a) * d, y: CLOUD_Y + (r() - .3) * 190, z: Math.sin(a) * d, s };
+    const c = { x: Math.cos(a) * d, y: map.cloudY + (r() - .3) * 190, z: Math.sin(a) * d, s };
     const rot = (r() - .5) * 1.2; c.rot = rot; list.push(c);
     by[i % 4].push(new THREE.Matrix4().compose(new THREE.Vector3(c.x, c.y, c.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, s, s)));
   }
@@ -230,10 +266,11 @@ export function cloudiness(list, p) {
 }
 
 function arches(group, nodes) {
+  if (!map.arch) return [];
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), r = rng(4), out = [];
   const pick = [];
   for (const n of nodes) {
-    if (Math.hypot(n.x, n.z) > 2000 || pick.some((p) => Math.hypot(p.x - n.x, p.z - n.z) < 780)) continue;
+    if (Math.hypot(n.x, n.z) > 2000 || (map.archOk && !map.archOk(heightAt(n.x, n.z))) || pick.some((p) => Math.hypot(p.x - n.x, p.z - n.z) < 780)) continue;
     pick.push(n); if (pick.length >= 8) break;
   }
   for (const n of pick) {
@@ -242,7 +279,7 @@ function arches(group, nodes) {
     for (let i = 0; i <= 12; i++) {
       const a = (i / 12) * Math.PI, s = 27 + r() * 9 + Math.abs(Math.cos(a)) * 12;
       const u = Math.cos(a) * R, y = Math.sin(a) * R * 1.35 + 6;
-      const g = paint(new THREE.DodecahedronGeometry(s, 0).rotateX(r() * 3).rotateY(r() * 3), ['#b75440', '#d8794a', '#c25f42', '#a94a3e'][i % 4]);
+      const g = paint(new THREE.DodecahedronGeometry(s, 0).rotateX(r() * 3).rotateY(r() * 3), map.arch[i % 4]);
       g.translate(n.x + ax * u, y, n.z + az * u); parts.push(g);
       cols.push({ x: n.x + ax * u, y, z: n.z + az * u, r: s * .86 });
     }
@@ -252,12 +289,50 @@ function arches(group, nodes) {
   return out;
 }
 
-export function buildWorld(scene) {
+// ---- city: one tower per lot, windows drawn in the shader ----
+function city(group) {
+  lots = null; const r = rng(31), list = [], found = new Map();
+  for (let i = -44; i < 44; i++) for (let j = -44; j < 44; j++) {
+    const x = (i + .5) * LOT, z = (j + .5) * LOT, g = heightAt(x, z); if (g < 8 || heightAt(x + 30, z) < 6 || heightAt(x - 30, z) < 6 || heightAt(x, z + 30) < 6 || heightAt(x, z - 30) < 6 || i % 5 === 0 || j % 6 === 0 || r() < .16) continue;
+    const down = Math.max(0, perlin(x / 700 + 21, z / 700 + 4) + .22) * 1.5, h = 26 + r() * 46 + down * down * (140 + r() * 460), w = 17 + r() * 9, d = 17 + r() * 9; const b = { x, z, w, d, top: g + h, h, g }; list.push(b); found.set(i * 4096 + j, b);
+  }
+  lots = found;
+  const mat = new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { L: { value: LIGHT } }]),
+    vertexShader: `varying vec3 vP, vN; varying vec2 vS; varying float vR, vT;
+      #include <fog_pars_vertex>
+      void main(){ vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vN = normal; vP = position * sc; vT = position.y; vS = sc.xy; vR = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98,78.23)))*4375.5);
+        vec4 mvPosition = viewMatrix * instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `varying vec3 vP, vN; varying vec2 vS; varying float vR, vT; uniform vec3 L;
+      #include <fog_pars_fragment>
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1)))*4375.85); }
+      void main(){ vec3 base = mix(vec3(0.05,0.05,0.11), vec3(0.11,0.09,0.17), vR); vec3 c = base * (0.55 + 1.5*max(dot(vN, L), 0.0)*vec3(1.0,0.62,0.6)) * (0.5 + 0.7*(vT+0.5));
+        if (vN.y < 0.5) { float u = abs(vN.x) > 0.5 ? vP.z : vP.x; vec2 g = vec2(u/4.2, vP.y/6.0) + 50.0, id = floor(g), f = fract(g); float on = step(0.62 - vR*0.22, h2(id + vR*17.0 + vN.xz*3.0)); float px = fwidth(g.x) + fwidth(g.y);
+          float w = step(0.18, f.x)*step(f.x, 0.82)*step(0.25, f.y)*step(f.y, 0.8); w = mix(w*on, 0.17, smoothstep(0.35, 1.3, px)); vec3 lit = mix(vec3(1.0,0.62,0.26), vec3(0.45,0.72,1.0), step(0.78, h2(id.yy + vR))); c += lit * w * 0.85; }
+        else c += vec3(0.9,0.12,0.10) * step(0.93, vR) * 0.4;
+        gl_FragColor = vec4(c, 1.0);
+        #include <fog_fragment>
+        #include <colorspace_fragment>
+      }` });
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, list.length), m = new THREE.Matrix4();
+  list.forEach((b, i) => { m.makeScale(b.w * 2, b.h + 20, b.d * 2).setPosition(b.x, b.g + b.h / 2 - 10, b.z); im.setMatrixAt(i, m); }); im.frustumCulled = false; group.add(im);
+}
+
+export function buildWorld(scene, id, sky) {
+  map = { ...MAPS[id] }; if (sky !== undefined) map.sky = sky; lots = null; LIGHT = SKIES[map.sky].LIGHT; [SUNL, SKYL, BOUNCE] = LAMP[map.sky]; shift = map.shift || 0;
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = map.raw(i * CELL - HALF, j * CELL - HALF);
+  bake();
   const group = new THREE.Group();
-  terrain(group); const wmat = water(group); props(group); const cl = clouds(group);
-  const nodes = [], r = rng(3);
-  for (let i = 0; i < 9000; i++) { const x = (r() - .5) * 4600, z = (r() - .5) * 4600; if (Math.hypot(x, z) < 2200 && canyonDist(x, z) < 22 && heightAt(x, z) < 25) nodes.push({ x, z }); }
+  terrain(group); const wmat = water(group); if (map.city) city(group); else props(group); const cl = clouds(group);
+  const nodes = [], sites = [], r = rng(3);
+  for (let i = 0; i < 9000; i++) {
+    const x = (r() - .5) * 4600, z = (r() - .5) * 4600, h = heightAt(x, z); if (Math.hypot(x, z) > 2200) continue;
+    if (nodes.length < 420 && map.node(x, z, h)) nodes.push({ x, z });
+    if (sites.length < 400 && map.site(x, z, h) && Math.max(Math.abs(heightAt(x + 22, z) - h), Math.abs(heightAt(x, z + 22) - h), Math.abs(heightAt(x - 22, z) - h), Math.abs(heightAt(x, z - 22) - h)) < 13) sites.push({ x, z, h });
+  }
   const arch = arches(group, nodes);
   scene.add(group);
-  return { group, clouds: cl, nodes, arches: arch, canyonDir, update(t) { wmat.uniforms.t.value = t; } };
+  const canyonMap = map.plain === 270;
+  return { id, sky: map.sky, group, clouds: cl, nodes, sites, arches: arch, canyonDir, canyonMap, update(t) { wmat.uniforms.t.value = t; }, dispose() { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); } };
 }

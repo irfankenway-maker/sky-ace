@@ -1,17 +1,11 @@
+// Screenshots of every screen and map. Usage: node scripts/shots.mjs [name filter]
 import { createRequire } from 'node:module'; import fs from 'node:fs'; const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
-fs.mkdirSync('shots', { recursive: true });
-const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 832, height: 384 }, deviceScaleFactor: 2, hasTouch: true });
-p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.text().slice(0, 900)));
-await p.goto('http://localhost:4173/?debug'); await p.waitForFunction(() => window.sa, null, { timeout: 60000 });
-const run = (n, fn = '') => p.evaluate(([n, fn]) => { const g = sa.game, I = sa.input, f = new Function('g', 'I', 'i', fn); for (let i = 0; i < n; i++) { f(g, I, i); sa.tick(1 / 60); if (g.result && fn.includes('STOP')) break; } sa.render(); }, [n, fn]);
-const snap = (n) => p.screenshot({ path: `shots/${n}.png` });
-const bot = `const w=x=>Math.atan2(Math.sin(x),Math.cos(x));let t=g.target||g.drones[0];Object.defineProperty(I,'x',{value:0,writable:true});if(t){const dx=t.pos.x-g.p.pos.x,dy=t.pos.y-g.p.pos.y,dz=t.pos.z-g.p.pos.z,e=w(Math.atan2(-dx,-dz)-g.p.yaw);g.p.sx+=(Math.max(-1,Math.min(1,-e*2.2))-g.p.sx)*.25;g.p.sy+=(Math.max(-1,Math.min(1,Math.atan2(dy,Math.hypot(dx,dz))))-g.p.sy)*.25;I.fire=Math.abs(e)<.16&&t.dist<700;if(g.locked&&Math.random()<.04)I.missile=true;}`;
-await run(200); await p.waitForTimeout(600); await snap('menu');
-await p.evaluate(() => sa.takeOff()); await run(75); await snap('start');
-await run(150, bot); await snap('fight1'); await run(90, bot); await snap('fight2'); await run(200, bot); await snap('fight3');
-await run(1200, bot); await snap('fight4'); await run(60, bot); await snap('fight5');
-await p.evaluate(() => { sa.game.hull = 100; sa.game.p.pos.y = 640; sa.game.p.pitch = 0; }); await run(50); await snap('clouds');
-await p.evaluate(() => document.getElementById('pauseBtn').click()); await snap('pause'); await p.evaluate(() => document.getElementById('resume').click());
-await p.evaluate(() => { const g = sa.game; g.kills = 16; g.drones.slice().forEach((d) => g.retire(d)); g.drones.length = 0; g.dead = false; g.hull = 80; g.result = null; }); await run(200); await snap('end');
-await b.close();
+fs.mkdirSync('shots', { recursive: true }); const only = process.argv[2];
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const open = async () => { const p = await b.newPage({ viewport: { width: 832, height: 384 }, deviceScaleFactor: 2, hasTouch: true }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver') && console.log(m.text().slice(0, 900))); await p.goto('http://localhost:4173/?debug'); await p.waitForFunction(() => window.sa, null, { timeout: 60000 }); await p.addScriptTag({ path: 'scripts/bot.js' }); return p; };
+const run = (p, n) => p.evaluate((n) => { for (let i = 0; i < n; i++) { bot(1); sa.tick(1 / 60); } sa.render(); }, n), snap = async (p, n) => { await p.waitForTimeout(450); await p.screenshot({ path: `shots/${n}.png` }); };
+const jobs = [
+  ['ui', async () => { const p = await open(); await run(p, 200); await snap(p, 'menu'); await p.evaluate(() => { sa.save.stage = 3; sa.save.credits = 2200; sa.save.flown = true; sa.save.rank = { m1: 3, m2: 2, m3: 1 }; sa.openMap(); }); await run(p, 5); await snap(p, 'map'); await p.evaluate(() => sa.openBrief(1)); await run(p, 60); await snap(p, 'brief'); await p.evaluate(() => sa.openHangar('menu')); await run(p, 100); await snap(p, 'hangar1'); for (const [i, k] of ['swift', 'bastion', 'nightjar'].entries()) { await p.click(`[data-id=${k}]`); await run(p, 60 + i * 90); await snap(p, 'hangar_' + k); } await p.click('#hangBack'); await p.click('#opt'); await run(p, 3); await snap(p, 'settings'); }],
+  ...[0, 1, 2, 3, 4, 5].map((i) => ['m' + (i + 1), async () => { const p = await open(); await p.evaluate((i) => { sa.save.flown = true; return sa.fly(i); }, i); for (const [k, n] of [['a', 70], ['b', 260], ['c', 420], ['d', 700]]) { await run(p, n); await snap(p, `m${i + 1}${k}`); } }]),
+].filter(([n]) => !only || n.match(only)); let j = 0; await Promise.all([0, 1, 2].map(async () => { while (j < jobs.length) await jobs[j++][1](); })); await b.close();

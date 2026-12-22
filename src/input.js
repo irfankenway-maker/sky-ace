@@ -1,13 +1,13 @@
 // Left half of the screen is a floating stick; the right side has three buttons. Keyboard works too.
-export const input = { x: 0, y: 0, fire: false, boost: false, missile: false, active: false };
-export const settings = Object.assign({ invert: false, sens: 1, sound: true, music: true, buzz: true }, JSON.parse(localStorage.getItem('sky-ace-settings') || '{}'));
+export const input = { x: 0, y: 0, fire: false, boost: false, brake: false, missile: false, active: false };
+export const settings = Object.assign({ pull: true, easy: false, sens: 1, sound: true, music: true, voice: true, buzz: true }, JSON.parse(localStorage.getItem('sky-ace-settings') || '{}'));
 export const saveSettings = () => localStorage.setItem('sky-ace-settings', JSON.stringify(settings));
 export const buzz = (p) => { if (settings.buzz) navigator.vibrate?.(p); };
 
 const R = 58, keys = new Set();
 let sid = null, ox = 0, oy = 0, tx = 0, ty = 0;
 export function initInput(els) {
-  const { pad, stick, knob, fire, missile, boost } = els;
+  const { pad, stick, knob, fire, missile, boost, brake } = els;
   const move = (e) => {
     let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
     if (l > R) { ox += dx * (1 - R / l); oy += dy * (1 - R / l); dx *= R / l; dy *= R / l; stick.style.transform = `translate(${ox}px,${oy}px)`; }
@@ -22,18 +22,18 @@ export function initInput(els) {
     const off = () => { input[k] = false; el.classList.remove('down'); };
     el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
   };
-  hold(fire, 'fire'); hold(boost, 'boost');
+  hold(fire, 'fire'); hold(boost, 'boost'); hold(brake, 'brake');
   missile.addEventListener('pointerdown', (e) => { e.preventDefault(); input.missile = true; missile.classList.add('down'); });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) missile.addEventListener(n, () => missile.classList.remove('down'));
-  addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'KeyM' || e.code === 'KeyE') input.missile = !e.repeat || input.missile; if (e.code === 'Space') input.fire = true; if (e.code.startsWith('Shift')) input.boost = true; });
-  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Space') input.fire = false; if (e.code.startsWith('Shift')) input.boost = false; });
+  addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'KeyM' || e.code === 'KeyE') input.missile = !e.repeat || input.missile; if (e.code === 'Space') input.fire = true; if (e.code.startsWith('Shift')) input.boost = true; if (e.code === 'KeyQ' || e.code === 'ControlLeft') input.brake = true; });
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Space') input.fire = false; if (e.code.startsWith('Shift')) input.boost = false; if (e.code === 'KeyQ' || e.code === 'ControlLeft') input.brake = false; });
   addEventListener('blur', releaseAll); addEventListener('contextmenu', (e) => e.preventDefault());
 }
-export function releaseAll() { keys.clear(); input.fire = input.boost = input.missile = false; }
+export function releaseAll() { keys.clear(); input.fire = input.boost = input.brake = input.missile = false; }
 const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.35);
 export function readInput() {
   const k = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);
   const x = tx + k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), y = ty + k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS');
   const c = (v) => Math.max(-1, Math.min(1, v));
-  input.x = c(curve(c(x)) * settings.sens); input.y = c(curve(c(y)) * settings.sens) * (settings.invert ? -1 : 1);
+  input.x = c(curve(c(x)) * settings.sens); input.y = c(curve(c(y)) * settings.sens) * (settings.pull ? -1 : 1);
 }
