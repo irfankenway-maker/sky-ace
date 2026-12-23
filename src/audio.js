@@ -60,7 +60,6 @@ function tone(t, dur, type, f0, f1, vol) {
   const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(sfx); o.start(t); o.stop(t + dur + .02);
 }
 const bank = {
-  photo: (t) => { nz(t, .045, 'highpass', 3200, 1800, .5); nz(t + .09, .06, 'bandpass', 2400, 900, .42, .9); tone(t + .16, .16, 'triangle', 1050, 1580, .16); },
   gun: (t) => { nz(t, .07, 'bandpass', 1900, 700, .34, .8); tone(t, .06, 'square', 210, 80, .13); },
   hit: (t) => tone(t, .05, 'triangle', 1500, 900, .16),
   thunder: (t, v) => { nz(t, .5, 'lowpass', 900, 200, .5 * v); nz(t + .12, 3.2, 'lowpass', 320, 40, 1 * v); tone(t + .1, 1.6, 'sine', 62, 26, .5 * v); },

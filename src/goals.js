@@ -1,22 +1,16 @@
-// Sorties that are not about shooting everything down: guard a transport, photograph sites, hold out, stop cruise missiles, raid an airfield, run down a convoy.
+// Sorties that are not about shooting everything down: guard a transport, hold out, stop cruise missiles, raid an airfield, run down a convoy.
 // These are methods of Game. A mission asks for one with `goal: { type, ... }`; `this.G` is its state while it is flown.
 import * as THREE from 'three';
 import { ARENA, heightAt, normalAt } from './world.js';
-import { makeDrone, glowTexture } from './models.js';
+import { makeDrone } from './models.js';
 import { play } from './audio.js';
 import { buzz } from './input.js';
 
 const V = () => new THREE.Vector3(), a = V(), b = V(), n = V(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), rt = V();
 const ground = (x, z) => Math.max(0, heightAt(x, z)), pickOf = (l) => l[(Math.random() * l.length) | 0], clamp = (x, l, h) => Math.max(l, Math.min(h, x));
-export const PHOTO = 210;                       // how close, and how low, a photo has to be taken
 const CIRCUIT = 950, FRIEND = 88;               // the transport's round trip: radius and speed
 
-// ---- things that belong to one goal: the light over a photo site, a supply crate under its parachute
-let glowM; const beam = () => {
-  const g = new THREE.Group(), add = (o) => (o.depthWrite = false, g.add(o)), mat = (op) => new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  add(new THREE.Mesh(new THREE.CylinderGeometry(5, 9, 420, 10, 1, true).translate(0, 210, 0), mat(.16))); const ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40).rotateX(-Math.PI / 2), mat(.8)); ring.position.y = 14; add(ring); g.userData.ring = ring;
-  const s = new THREE.Sprite(glowM ||= new THREE.SpriteMaterial({ map: glowTexture(), color: '#ffe14d', blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(70); s.position.y = 24; add(s); return g;
-};
+// ---- things that belong to one goal: a supply crate under its parachute
 const crate = () => { const g = new THREE.Group(), m = (geo, col) => g.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: col, flatShading: true, side: THREE.DoubleSide }))); m(new THREE.BoxGeometry(7, 6, 7), '#a9793f'); m(new THREE.SphereGeometry(13, 10, 4, 0, Math.PI * 2, 0, 1.25).translate(0, 13, 0), '#f26b2e'); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, 17), new THREE.MeshBasicMaterial({ color: '#fff3e2' })); l.position.set(x * 5.5, 10, z * 5.5); l.rotation.set(z * .4, 0, -x * .4); g.add(l); } return g; };
 
 export const GOALS = {
@@ -26,12 +20,6 @@ export const GOALS = {
     if (q.type === 'escort') {
       const an = p.yaw + Math.PI, F = this.friend = { obj: this.cargo ||= makeDrone('c130'), pos: V(), vel: V(), fwd: V(), yaw: 0, an, hp: 0, max: Math.round(q.hp * (this.D.free ? 3 : 1) / this.D.hurt), y: 0, hurt: 0 }; F.hp = F.max; if (!F.obj.parent) this.scene.add(F.obj); F.obj.visible = true;
       F.an = Math.atan2(p.pos.x + p.fwd.x * 420, p.pos.z + p.fwd.z * 420); let top = 0; for (let k = 0; k < 40; k++) top = Math.max(top, ground(Math.sin(k / 40 * 6.283) * CIRCUIT, Math.cos(k / 40 * 6.283) * CIRCUIT)); F.y = clamp(top + 130, 340, 900); this.flyFriend(0); G.every = G.left / G.need;
-    }
-    if (q.type === 'recon') {
-      const pool = this.world.sites.filter((s) => Math.hypot(s.x, s.z) < ARENA - 500 && (s.shut || 0) < 60 && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) > 750); let at = p.pos; G.points = [];
-      for (let k = 0; k < G.need; k++) { let best = null, bs = 1e9; for (const s of pool) { if (G.points.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 620)) continue; const D = Math.hypot(s.x - at.x, s.z - at.z), v = Math.abs(D - (k ? 950 : 1150)) + Math.random() * 260 + (k ? 0 : (1 - ((s.x - at.x) * p.fwd.x + (s.z - at.z) * p.fwd.z) / D) * 500); if (v < bs) { bs = v; best = s; } } if (!best) break; const o = { x: best.x, y: best.h, z: best.z, obj: beam(), pos: V().set(best.x, best.h + 40, best.z) }; o.obj.position.set(o.x, o.y, o.z); this.scene.add(o.obj); G.bits.push(o.obj); G.points.push(o); at = o; }
-      G.need = G.points.length; this.sitePool = this.sitePool.filter((s) => !G.points.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 90));
-      G.points.forEach((o, i) => { if (i && q.guards[i - 1]) this.guard(q.guards[i - 1], o.x, o.z); });
     }
     if (q.type === 'intercept') { G.home = V().set(0, ground(0, 0) + 10, 0); const s = [...this.world.sites].sort((x, y) => Math.hypot(x.x, x.z) - Math.hypot(y.x, y.z))[0]; if (s) G.home.set(s.x, s.h + 10, s.z); G.next = 2.5; }
     if (q.type === 'convoy') this.column2(q); if (q.type === 'raid') this.musts = this.mission.waves.flatMap((w) => w.sites).filter((t) => t === 'parked').length;
@@ -61,19 +49,14 @@ export const GOALS = {
   stepGoal(dt) {
     const G = this.G, p = this.p; if (!G || !dt) return; if (this.friend && this.friend.hp > 0) this.flyFriend(dt);
     for (const o of G.falling || []) if (o.y > o.h) { o.y -= 26 * dt; o.obj.position.y = o.y; o.obj.rotation.set(Math.sin(this.t * 1.8 + o.k) * .16, o.k, Math.cos(this.t * 1.5 + o.k) * .16); }
-    for (const o of G.points || []) { const k = (this.t * .7 + o.x) % 1; o.obj.userData.ring.scale.setScalar(30 + k * (PHOTO - 40)); o.obj.userData.ring.material.opacity = .8 * (1 - k); }
     if (this.result || this.dead) return; G.t += dt; const foes = this.drones.filter((d) => !d.T.site && !d.T.path).length;
     // fighters that keep coming: more of them as it goes on
-    if (G.want && (G.fly -= dt) <= 0) { G.fly = 1; const want = G.want + (G.t > 40) + (G.t > 85); if (foes < want && !(G.type === 'recon' && G.n < 1 || G.type === 'intercept' && G.n < 1)) { const l = Array(Math.min(2, want - foes)).fill(0).map(() => pickOf(G.pool)); this.spawnWave({ air: l, plain: true, tgt: ['hold', 'escort'].includes(G.type) ? undefined : [] }); if (this.friend) for (const d of this.drones.slice(-l.length)) if (this.drones.filter((x) => x.prey).length < 2) d.prey = true; } }
+    if (G.want && (G.fly -= dt) <= 0) { G.fly = 1; const want = G.want + (G.t > 40) + (G.t > 85); if (foes < want && !(G.type === 'intercept' && G.n < 1)) { const l = Array(Math.min(2, want - foes)).fill(0).map(() => pickOf(G.pool)); this.spawnWave({ air: l, plain: true, tgt: ['hold', 'escort'].includes(G.type) ? undefined : [] }); if (this.friend) for (const d of this.drones.slice(-l.length)) if (this.drones.filter((x) => x.prey).length < 2) d.prey = true; } }
     if (G.type === 'hold' && this.kills >= (G.step ||= 4)) { G.step += 4; this.patch(.16); this.sp = Math.min(this.spMax, this.sp + 2); }
     if (G.type === 'hold' || G.type === 'escort') {
       G.left = Math.max(0, G.left - dt); this.time = G.left;
       if (G.type === 'escort' && G.n < G.need && G.t >= G.every * (G.n + 1) - 1.5) { G.n++; const o = { obj: crate(), y: this.friend.pos.y - 16, h: ground(this.friend.pos.x, this.friend.pos.z) + 3, k: Math.random() * 6 }; o.obj.position.copy(this.friend.pos); this.scene.add(o.obj); G.bits.push(o.obj); (G.falling ||= []).push(o); this.score += 300; play('drop'); this.onEvent('note', `Supplies away, ${G.n} of ${G.need} +300`); this.patch(.08); }
       if (G.left <= 0) { if (this.friend) this.score += Math.round(this.friend.hp / this.friend.max * 10) * 100; this.won(); }
-    }
-    if (G.type === 'recon') {
-      const l = G.points.filter((o) => !o.done); for (const o of l) { const D = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); if (D < PHOTO && p.pos.y - o.y < PHOTO + 60) { o.done = true; o.obj.visible = false; G.n++; this.score += 800; G.flash = 1; play('photo'); buzz(30); this.onEvent('note', `Photo ${G.n} of ${G.need} +800`); this.patch(.08); } }
-      G.flash = Math.max(0, (G.flash || 0) - dt * 3); l.sort((x, y) => x.pos.distanceToSquared(p.pos) - y.pos.distanceToSquared(p.pos)); this.point = G.points.find((o) => o === this.point && !o.done) || l.find((o) => !o.done) || null; if (!this.point) this.won();
     }
     if (G.type === 'intercept') {
       const live = this.drones.filter((d) => d.T.path);
@@ -98,7 +81,7 @@ export const GOALS = {
     const vy = clamp((want - d.pos.y) * 1.2, -50, 90); d.vel.set(dx * sp, vy, dz * sp); d.pos.addScaledVector(d.vel, dt); d.yaw = Math.atan2(-dx, -dz); d.pitch = Math.atan2(vy, sp); d.obj.position.copy(d.pos); d.obj.rotation.set(d.pitch, d.yaw, 0, 'YXZ'); this.fx.feed(d.rib, d.pos, dt); if (Math.random() < dt * 16) this.fx.smoke(d.pos, 2.4, 1, 2);
   },
   goalLeft() {
-    const G = this.G; if (!G) return null; if (G.type === 'escort') return `Supplies dropped: ${G.n} of ${G.need}`; if (G.type === 'hold') return `Hold on. ${this.kills} shot down`; if (G.type === 'recon') return `Photos: ${G.n} of ${G.need}`;
+    const G = this.G; if (!G) return null; if (G.type === 'escort') return `Supplies dropped: ${G.n} of ${G.need}`; if (G.type === 'hold') return `Hold on. ${this.kills} shot down`;
     if (G.type === 'intercept') { const l = this.drones.filter((d) => d.T.path).length; return l ? `${l} missile${l > 1 ? 's' : ''} inbound` : 'More on the way'; } return null;
   },
 };

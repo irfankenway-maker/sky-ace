@@ -61,7 +61,7 @@ export class Game {
   clearAll() {
     for (const d of this.drones) this.retire(d); for (const d of this.wrecks) this.bin(d);
     this.drones.length = this.wrecks.length = this.bullets.length = 0; for (const m of this.missiles) { m.on = false; m.m.visible = false; }
-    this.fx.clear(); this.rain.length = 0; this.salvo = null; this.beamT = 0; this.beam.visible = false; this.boss = null; this.lev.visible = false; for (const f of this.crew) f.obj.visible = false; this.endGoal(); this.point = null;
+    this.fx.clear(); this.rain.length = 0; this.salvo = null; this.beamT = 0; this.beam.visible = false; this.boss = null; this.lev.visible = false; for (const f of this.crew) f.obj.visible = false; this.endGoal();
   }
   base(run) { this.grab = 0; this.veer = 0; this.help = 0;
     this.run = run || null; const M = this.M = mods(this.run), D = this.D = mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal; M.wing *= D.wing; this.foes = 0; this.foeGap = 0;
@@ -457,7 +457,7 @@ export class Game {
   }
   finish(r) {
     this.result = r; this.endT = 0; this.stars = r !== 'win' ? 0 : 1 + (this.hull >= this.hullMax * .7) + (this.time >= this.timeMax * .5);
-    this.credits = Math.round(this.score / (r === 'win' ? 10 : 22) * this.M.pay * this.D.pay * (r === 'win' ? this.mission.pay || 1 : 1) / 10) * 10; this.onEvent('end', r); this.onEvent('radio', r === 'win' ? this.mission.win || [] : (r === 'time' && this.G?.type !== 'recon' || r === 'lost') ? CALLS.late : [], true);
+    this.credits = Math.round(this.score / (r === 'win' ? 10 : 22) * this.M.pay * this.D.pay * (r === 'win' ? this.mission.pay || 1 : 1) / 10) * 10; this.onEvent('end', r); this.onEvent('radio', r === 'win' ? this.mission.win || [] : r !== 'down' ? CALLS.late : [], true);
   }
 
   // ---------------------------------------------------------------- chase camera

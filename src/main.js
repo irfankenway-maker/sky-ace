@@ -323,7 +323,7 @@ function paintHud() {
   set('blk', game.boostLock, (v) => $('thr').classList.toggle('empty', v));
   set('alarm', game.result ? '' : game.incoming ? 'Missile' : game.stalled ? 'Stall' : game.pull ? 'Pull up' : game.out > .02 ? 'Turn back' : game.help > .55 && settings.help ? 'Steering clear' : settings.speed === 'throttle' && game.p.speed < 100 && !game.D.free ? 'Low speed' : game.highG > .5 ? 'High-G turn' : '', (v) => { if (v) $('alarm').textContent = v; $('alarm').className = v ? `on ${['Steering clear', 'Low speed', 'High-G turn'].includes(v) ? 'soft' : ''}` : ''; });
 }
-function paintOver() { set('snap', state === 'play' ? Math.round((game.G?.flash || 0) * 30) / 30 : 0, (v) => ($('snap').style.opacity = v * .8)); set('cl', FLYING.includes(state) ? Math.round(game.cloud * 72) / 100 : 0, (v) => ($('cloud').style.opacity = v)); set('hu', state === 'play' ? Math.round(Math.max(game.flash, game.hull < game.hullMax * .3 && !game.dead && !game.result ? .3 + .15 * Math.sin(game.t * 6) : 0) * 50) / 50 : 0, (v) => ($('hurt').style.opacity = v)); }
+function paintOver() { set('cl', FLYING.includes(state) ? Math.round(game.cloud * 72) / 100 : 0, (v) => ($('cloud').style.opacity = v)); set('hu', state === 'play' ? Math.round(Math.max(game.flash, game.hull < game.hullMax * .3 && !game.dead && !game.result ? .3 + .15 * Math.sin(game.t * 6) : 0) * 50) / 50 : 0, (v) => ($('hurt').style.opacity = v)); }
 
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr'), flare: $('flare') });
 
@@ -363,7 +363,7 @@ function frame(t) {
     if (before && slowMs > before * .94 && slowMs > G + 2.3) { dpr = c; capped = true; resize(); } else if (slowMs > G + 2.3 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < G + .9 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
   }
 }
-await goMenu(); if (debug) window.sa = { sortie, kinds, TWISTS, PRIZES, JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { persist, sortie, kinds, TWISTS, PRIZES, JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;

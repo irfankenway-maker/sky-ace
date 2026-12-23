@@ -218,8 +218,6 @@ const KINDS = {
   // sorties with a goal of their own: src/goals.js flies them
   hold: { name: 'Hold the line', about: 'They keep coming. Last until time runs out.', maps: ['town', 'gulf', 'city', 'farm', 'ice', 'islands', 'desert', 'canyon'], start: 'Stay alive until the clock runs out', pay: .45, say: [[O, 'Enemy fighters in your area. Clear the sky.']],
     goal: (l) => ({ type: 'hold', time: 72 + l * 3, want: 2 + (l > 4), pool: fighters(8, l) }) },
-  recon: { name: 'Photo run', about: 'Fly low over five sites to photograph them.', maps: ['canyon', 'farm', 'desert', 'lakes', 'ice', 'islands', 'town', 'gulf'], start: 'Fly low through the yellow lights', fail: ['Out of time', 'Line up the next light before you reach this one, and fly past the guns.'],
-    goal: (l) => ({ type: 'recon', time: 120, need: 5, guards: l > 3 ? ['flak', 'sam', 'flak', 'flak'] : ['flak', 'sam', 'flak'], want: 1 + (l > 1), pool: fighters(6, l) }) },
   trucks: { name: 'Fuel run', about: 'Burn the fuel trucks before they get away.', maps: ['farm', 'desert', 'lakes', 'ice', 'gulf'], start: 'Stop every fuel truck', fail: ['They crossed the border', 'Hit the first truck in the line to win some time.'], say: [[O, 'Armour on the ground. Break the column!']],
     goal: (l) => ({ type: 'convoy', time: 60, columns: 2, trucks: ['truck', 'truck', 'aaa', 'truck'].concat(l > 2 ? ['truck', 'aaa'] : ['truck']), want: 1 + (l > 2), pool: fighters(6, l) }) },
   escort: { name: 'Guard the transport', about: 'Keep the fighters off a cargo plane.', maps: ['town', 'farm', 'lakes', 'ice', 'islands', 'gulf', 'desert'], from: 1, start: 'Protect the transport', pay: .5, fail: ['The transport is down', 'Hit any fighter that chases the transport, and it will turn on you instead.'], say: [[O, 'Enemy fighters in your area. Clear the sky.']],
@@ -233,7 +231,7 @@ const KINDS = {
 };
 // About one route in three has a twist, and pays for it with a better reward.
 export const TWISTS = {
-  alone: { text: 'No wingmen' }, vets: { text: 'Veteran pilots' }, light: { text: 'Half missiles', not: ['armour', 'convoy'] }, sams: { text: 'More SAM sites', not: ['recon', 'defences', 'raid'] },
+  alone: { text: 'No wingmen' }, vets: { text: 'Veteran pilots' }, light: { text: 'Half missiles', not: ['armour', 'convoy'] }, sams: { text: 'More SAM sites', not: ['defences', 'raid'] },
   hurry: { text: 'Less time', not: ['hold', 'escort', 'trucks', 'intercept', 'raid'] }, hunted: { text: 'Hunted by an ace', from: 2, not: ['ace', 'escort', 'hold'] },
 };
 export const PRIZES = { rare: '+ rare card', two: '+ 2 upgrades', fix: '+ full repair', rolls: '+ 2 swaps', cash: '+ 2x credits' };
@@ -299,6 +297,7 @@ const OLD = { kestrel: 'f16', swift: 'f18', bastion: 'a10', nightjar: 'f22', dag
 function read() {
   let x = {}; try { x = JSON.parse(store?.getItem(mode.free ? KEYS.free : KEYS.pilot) || '{}'); } catch {}
   const s = Object.assign({ credits: 0, jets: ['f16'], weapons: ['amraam'], jet: 'f16', weapon: 'amraam', stage: 0, best: {}, rank: {}, flown: false, shop: {}, run: null, wars: 0, far: 0, paint: {} }, x);
+  if (s.run?.routes) { const old = (m) => m.kind && !KINDS[m.kind]; s.run.routes = s.run.routes.map((m, i, l) => (old(m) ? routes(s.run.step, l.map((x) => x.map), l.map((x) => x.kind))[i] : m)); }   // a kind of sortie that is no longer in the game
   if (mode.free) return Object.assign(s, { jets: Object.keys(JETS), weapons: Object.keys(WEAPONS), shop: Object.fromEntries(Object.keys(SHOP).map((k) => [k, shopMax(k)])), stage: MISSIONS.length, flown: true, lands: 1 });
   if (!s.lands) { s.stage = [0, 1, 3, 6, 7, 8, 9][s.stage] ?? s.stage; s.lands = 1; }   // three missions joined the story in 3.4: keep everything that was open
   if (s.run) { const now = (k) => ({ burner: 'screen', twin: 'follow' })[k] || k, B = {}; for (const [k, n] of Object.entries(s.run.boons || {})) if (BOONS[now(k)]) B[now(k)] = Math.min(BOONS[now(k)].max, n); s.run.boons = B; if (s.run.draft) { s.run.draft = [...new Set(s.run.draft.map(now))].filter((k) => BOONS[k]); if (!s.run.draft.length) s.run.draft = null; } s.run.rolls ??= 2; }   // runs begun before the new upgrades of 4.0

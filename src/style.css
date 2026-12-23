@@ -7,10 +7,10 @@ body,button,input{font-family:"Saira Extra Condensed",system-ui,sans-serif;font-
 body{font-size:20px;line-height:1.2}
 button{background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-canvas,#cloud,#hurt,#snap{position:fixed;inset:0;width:100%;height:100%}
-#cloud,#hurt,#snap,#hud{pointer-events:none}
+canvas,#cloud,#hurt{position:fixed;inset:0;width:100%;height:100%}
+#cloud,#hurt,#hud{pointer-events:none}
 #cloud{background:#f3c9bd;opacity:0}
-#snap{background:#fff;opacity:0}#hurt{background:radial-gradient(ellipse at center,transparent 45%,#e0202acc 115%);opacity:0}
+#hurt{background:radial-gradient(ellipse at center,transparent 45%,#e0202acc 115%);opacity:0}
 
 /* flight controls */
 #play,#pad{position:fixed;inset:0}
@@ -216,7 +216,7 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 @media (min-height:470px){#list button{height:32vh;max-height:240px}#racks div{gap:5px}#jets{--rh:35px}#racks #weps button{--rh:52px;font-size:24px!important}#shops{--rh:42px}#bars{gap:8px 12px;font-size:20px}#hangP{font-size:22px}#routes{height:36%}#routes p{line-height:1.12}#routes p{font-size:22px}#play #say{top:36%}.seat #play #say{top:24%}}
 @media (max-aspect-ratio:17/10){#pause{grid-template-columns:auto 1fr;align-items:start}#pause #opts{align-self:start;margin:12px 0 0 20px}#pause h2{padding-top:10px}#pause .acts,#end .acts{position:absolute;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 2px)}#end{grid-template-columns:auto auto;justify-content:start;gap:0 90px}#tally{min-width:270px;align-self:start;margin-top:14px}}
 /* a zoomed window can round one screen pixel short, so reach past the edge */
-.desk canvas,.desk #cloud,.desk #hurt,.desk #snap{right:auto;bottom:auto;width:calc(100% + 1px);height:calc(100% + 1px)}.desk .dim,.desk .dim2,.desk #boot{right:-1px;bottom:-1px}
+.desk canvas,.desk #cloud,.desk #hurt{right:auto;bottom:auto;width:calc(100% + 1px);height:calc(100% + 1px)}.desk .dim,.desk .dim2,.desk #boot{right:-1px;bottom:-1px}
 
 #fresh{position:absolute;top:18px;right:max(24px,env(safe-area-inset-right));max-width:min(420px,46vw);margin:0;padding:8px 14px;border-radius:6px;background:#241a3dcc;font-size:18px;line-height:1.25;animation:fresh .35s ease-out}@keyframes fresh{from{opacity:0;transform:translateY(-10px)}}@media(prefers-reduced-motion:reduce){#fresh{animation:none}}
 
