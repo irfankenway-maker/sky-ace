@@ -285,6 +285,38 @@ B: Bomb away! Oh, I love this part.
 O: Bomb released. Get clear of the blast.
 G: Bomb! Take cover!
 R: Good drop. Now climb.`,
+  far: `
+O: Fox three, long shot. Tracking.
+w: Fox three! It has a long way to go.
+R: You can't even see them from here, Comet.
+C: Missiles from extreme range! Where are they?
+E: Launch warning! I don't see anyone! | F: They're not close enough to see!
+J: Did you just shoot at a dot? | B: A very unlucky dot.`,
+  rail: `
+J: What was that? The sky just split in half!
+B: That went through them. Actually through them.
+O: Slug away. No tracking needed.
+E: It hit before I heard it!
+C: They have a railgun on a fighter. Who signed off on that?
+R: Straight line, straight answer.`,
+  longshot: `
+O: Splash one, at long range. Beautiful.
+J: From over there? You hit them from over there?
+F: They're picking us off from outside our radar!
+R: Clean kill. They never saw you.
+C: Close the distance! We're losing people from out there!`,
+  closekill: `
+B: You could have reached out and touched that one!
+J: Comet, that was much too close!
+E: They're right on top of us!
+R: Close work. Watch the debris.
+O: Kill confirmed. Comet, you have bits of it in your intake.`,
+  mig31: `
+O: Fast contact, long way out. That's a Foxhound.
+O: Foxhound on the scope. It will shoot from very far away.
+R: Foxhound. It won't dogfight you, it'll run. Chase it down.
+J: Something fast is out there, and it's already locked on!
+C: Interceptor, stay out of their reach and keep firing.`,
   rocket: `
 B: Rockets! All the rockets!
 G: Rockets! Get down!
@@ -652,8 +684,8 @@ J: I've shot at buildings smaller than that. | R: You've shot at buildings?`,
 // How much a line matters: a higher one cuts in on a lower one. Everything not named here is a 2.
 export const PRIO = { missile: 3, sam: 3, low: 3, again: 3, stall: 3, time: 3, down: 5, win: 5, late: 5, open: 4, hunted: 4 };
 // Seconds before the same subject comes up again, and how often it is mentioned at all.
-export const REST = { kill: 4, killground: 5, wing: 9, streak: 10, missile: 9, sam: 9, dodge: 8, flared: 8, hit: 9, low: 14, stall: 12, bump: 15, evade: 9, miss: 14, special: 14, bomb: 12, rocket: 18, laser: 18, friendhit: 8, drop: 4 };
-export const ODDS = { kill: .75, killground: .75, wing: .6, dodge: .8, hit: .7, evade: .7, miss: .5, special: .5, bomb: .6, rocket: .5, laser: .6 };
+export const REST = { kill: 4, killground: 5, wing: 9, streak: 10, missile: 9, sam: 9, dodge: 8, flared: 8, hit: 9, low: 14, stall: 12, bump: 15, evade: 9, miss: 14, special: 14, bomb: 12, far: 12, rail: 10, longshot: 8, closekill: 9, mig31: 40, rocket: 18, laser: 18, friendhit: 8, drop: 4 };
+export const ODDS = { kill: .75, killground: .75, wing: .6, dodge: .8, hit: .7, evade: .7, miss: .5, special: .5, bomb: .6, far: .6, rail: .6, longshot: .8, closekill: .7, rocket: .5, laser: .6 };
 
 const parse = (s) => s.split(' | ').map((l) => { const i = l.indexOf(': '); return [l.slice(0, i), l.slice(i + 2)]; });
 export const TALK = Object.fromEntries(Object.entries(T).map(([k, s]) => [k, s.trim().split('\n').map(parse)]));

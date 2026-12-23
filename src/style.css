@@ -88,7 +88,7 @@ canvas,#cloud,#hurt{position:fixed;inset:0;width:100%;height:100%}
 #briefP{font-size:25px;line-height:1.22;text-wrap:pretty}#briefL{margin-top:auto;font-size:22px;color:var(--sun)}
 #brief .acts{position:absolute;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 6px)}
 #racks{position:absolute;left:0;top:0;bottom:0;width:calc(var(--sl) + 214px);padding:var(--st) 12px calc(var(--sb) - 8px) calc(var(--sl) + 2px);display:flex;flex-direction:column;background:#241a3dbd}
-#racks div{display:grid;gap:2px}#racks div[hidden]{display:none}#shops{--rh:33px}#shops button{padding-block:0!important}#shops button{font-size:22px!important}#jets{--rh:28px}#racks #jets button{font-size:23px;padding-block:0;line-height:1.1}#racks #weps{grid-template-columns:1fr 1fr}#racks #weps button{--rh:39px;flex-direction:column;gap:0;font-size:21px!important;line-height:1;padding:3px 6px!important;white-space:nowrap}#racks #weps small{font-size:16px;line-height:1}#racks #tabs{grid-template-columns:auto auto 1fr;gap:4px;margin-bottom:8px}
+#racks div{display:grid;gap:2px}#racks div[hidden]{display:none}#shops{--rh:33px}#shops button{padding-block:0!important}#shops button{font-size:22px!important}#jets{--rh:28px}#racks #jets button{font-size:23px;padding-block:0;line-height:1.1}#jets,#weps,#shops{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#racks #weps{grid-template-columns:repeat(3,1fr);gap:5px 2px}#racks #weps button{--rh:39px;border-left-width:3px;flex-direction:column;gap:0;font-size:21px!important;line-height:1;padding:3px 6px!important;white-space:nowrap}#racks #weps [data-on=air]{color:#bfe0ff}#racks #weps [data-on=ground]{color:#ffd0a6}#racks #weps small{color:var(--light);font-size:16px;line-height:1}#racks #tabs{grid-template-columns:auto auto 1fr;gap:4px;margin-bottom:8px}
 #racks #tabs button{border:0;font-size:21px;padding:3px 7px;border-bottom:4px solid transparent;opacity:.7}#racks #tabs .on{border-color:var(--sun);opacity:1}
 #racks button{text-align:left;font-size:27px;font-weight:700;padding:3px 12px;min-height:var(--rh,42px);display:flex;gap:10px;align-items:baseline;text-shadow:0 1px 6px #241a3d;border-left:4px solid transparent}
 #racks button small{font-size:18px;font-weight:600;opacity:.85}
@@ -135,7 +135,7 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 @media (max-height:350px){#thr{height:128px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #pause.dim{grid-template-columns:auto 1fr auto;gap:0 24px}#pause h2{font-size:clamp(46px,14vh,76px)}
-@media (max-height:350px){#racks button{font-size:23px;min-height:36px}#spec h2{font-size:44px}}
+@media (max-height:350px){#racks button{font-size:23px;min-height:36px}#racks #jets button,#racks #shops button{min-height:0;height:26px;font-size:21px;gap:8px}#racks #jets,#racks #shops{gap:0}#racks #weps{gap:2px}#racks #weps button{min-height:36px;padding-block:1px!important}#racks #hangBack{min-height:32px}#spec h2{font-size:44px}}
 
 /* motion: each screen assembles once, controls answer the thumb, rewards arrive one at a time */
 @keyframes inL{from{opacity:0;transform:translateX(-60px)}}

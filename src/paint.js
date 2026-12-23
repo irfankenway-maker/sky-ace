@@ -7,7 +7,7 @@ export const PAINT = {
   f16: ['#c9ced6', '#f26b2e', '#8b93a3'], f18: ['#b4bdc9', '#f26b2e', '#76808f'], a10: ['#8f9684', '#f26b2e', '#5f665a'], f14: ['#d6d5cf', '#f26b2e', '#7d8494'], su35: ['#8fb3cf', '#f26b2e', '#4a6f94'], f22: ['#8c95a8', '#f26b2e', '#6a7288'], f35: ['#939aa3', '#f26b2e', '#6b737e'],
   f15: ['#b9c2ce', '#c92a3a', '#3c4963'], su37: ['#5b6372', '#f6b41e', '#343946'],   // the two aces' jets: silver with red chevrons, slate with amber bands
   rook: ['#9aa5b8', '#e8c14a', '#4e5870'], juno: ['#dcd6d8', '#d8447e', '#8a7486'], brick: ['#a89f8c', '#4fae8a', '#6a6455'],
-  mig21: ['#b9b4a4', '#c8322c', '#6f6a60'], mig29: ['#6f7f78', '#c8322c', '#4a5752'], su27: ['#7f9cc0', '#c8322c', '#3f5a80'], su57: ['#17161f', '#f4f1ea', '#2a2836'], tu95: ['#c4c6cc', '#c8322c', '#565a68'],
+  mig21: ['#b9b4a4', '#c8322c', '#6f6a60'], mig29: ['#6f7f78', '#c8322c', '#4a5752'], su27: ['#7f9cc0', '#c8322c', '#3f5a80'], mig31: ['#8d939b', '#c8322c', '#4b525c'], su57: ['#17161f', '#f4f1ea', '#2a2836'], tu95: ['#c4c6cc', '#c8322c', '#565a68'],
 };
 export const PARTS = ['Main', 'Second', 'Third', 'Accent', 'Trim'];
 export const FINISH = { matte: ['Matt', 8, '#2a2830', 0], satin: ['Satin', 40, '#7a4a38', 0], metal: ['Metal', 90, '#fff0dc', .62] };   // name, shininess, highlight, how much sky it mirrors

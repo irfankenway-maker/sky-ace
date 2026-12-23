@@ -142,7 +142,7 @@ const FRAMES = {
     ...[[4.6, -4], [9, -1.2]].flatMap(([x, z]) => both(loft([{ z: z - 2.6, y: .55, w: .2, h: .2 }, { z: z - 1.8, y: .55, w: .62, h: .62 }, { z: z + 3.6, y: .6, w: .5, h: .5 }, { z: z + 5, y: .7, w: .2, h: .2 }], D, 8, x))), ...wing(.4, 1, 10.4, 13.4, 5.2, 1.1, 13.4, 14.8, C, .16), ...fin(0, 0, 1, 6.4, 8.6, 13.6, 13.4, 15.2, C, S)] },
 };
 function pods(x) { return [...both(loft([{ z: -.6, y: -.62, w: .04, h: .04 }, { z: .3, y: -.62, w: .2, h: .2 }, { z: 3.6, y: -.62, w: .2, h: .2 }], '#e9e4de', 6, x)), ...both(blade([x, -.45, 1], [x, -.45, 3], [x, -.05, 1.3], [x, -.05, 3], .08, STEEL, [1, 0, 0]))]; }
-const PLANE = { parked: 'mig29', su35: 'su27', su37: 'su27' }, FOES = { parked: 1.7, mig21: 1.65, mig29: 1.7, su27: 1.65, su57: 1.7, tu95: 2.3 };
+const PLANE = { parked: 'mig29', mig31: 'f15', su35: 'su27', su37: 'su27' }, FOES = { parked: 1.7, mig21: 1.65, mig29: 1.7, su27: 1.65, su57: 1.7, tu95: 2.3, mig31: 1.95 };
 const geo = {};
 // own = a jet the player flies. Its geometry only marks which paint goes where, and the paint shop's shader does the rest.
 const skin = (kind, paint, inside, own) => { const k = kind + paint + (inside ? '-in' : ''); if (!geo[k]) { bare = !!inside; geo[k] = mergeGeometries(FRAMES[PLANE[kind] || kind].build(...(own ? MARK : PAINT[paint]), kind === 'su37')); if (own) tag(geo[k]); bare = false; } return geo[k]; };
@@ -194,7 +194,7 @@ export function makeDrone(type) {
   const mat = bodyMat(); mat.emissive.set('#4a2c48'); mat.emissiveIntensity = .55; g.userData.mat = mat;
   g.add(new THREE.Mesh(cache[type], mat));
   if (type === 'parked') { g.children[0].position.y = 1.6; g.scale.setScalar(FOES[type]); }
-  else if (FOES[type]) { for (const [x, y, z] of FRAMES[type].engines) for (const k of x ? [1, -1] : [1]) g.add(glow('#ff8a4a', 4.6, x * k, y, z + .6), flame('#ff9a4a', x * k, y, z, FRAMES[type].fr, 3.4)); g.scale.setScalar(FOES[type]); }
+  else if (FOES[type]) { const F = FRAMES[PLANE[type] || type]; for (const [x, y, z] of F.engines) for (const k of x ? [1, -1] : [1]) g.add(glow('#ff8a4a', 4.6, x * k, y, z + .6), flame('#ff9a4a', x * k, y, z, F.fr, 3.4)); g.scale.setScalar(FOES[type]); }
   if (type === 'cruise') g.add(glow('#ff8a3c', 14, 0, 0, 13), flame('#ff9a4a', 0, 0, 12, 1.4, 10));
   if (type === 'a50' || type === 'c130') { g.scale.setScalar(type === 'a50' ? 1.35 : 1.15); g.userData.spin = []; if (type === 'c130') for (const x of [11, 20, -11, -20]) { const m = new THREE.Mesh(mergeGeometries([0, 1].map((i) => new THREE.PlaneGeometry(.9, 9.5).rotateZ(i * Math.PI / 2))), new THREE.MeshBasicMaterial({ color: '#2b3358', transparent: true, opacity: .75, side: THREE.DoubleSide })), o = new THREE.Mesh(new THREE.CircleGeometry(4.8, 18), new THREE.MeshBasicMaterial({ color: '#e8f0ff', transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x, 3.6, -11.2); o.position.copy(m.position); g.add(m, o); g.userData.spin.push(m); } }
   if (type === 'tu95') for (const [x, z] of [[4.6, -6.4], [9, -3.6]]) for (const k of [1, -1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(2.5, 16), new THREE.MeshBasicMaterial({ color: '#e8e4ee', transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x * k, .55, z); g.add(m); }

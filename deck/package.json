@@ -2,7 +2,7 @@
   "name": "sky-ace-deck",
   "productName": "Sky Ace",
   "desktopName": "sky-ace.desktop",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "Sky Ace for Steam Deck and Linux",
   "author": "Sky Ace",
   "main": "main.cjs",

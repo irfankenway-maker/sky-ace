@@ -90,19 +90,19 @@ function openMap() {
 $('list').onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { audio.play('tap'); openBrief(+b.dataset.i); } };
 async function openBrief(i) {
   war = false; pick = i; const m = MISSIONS[i]; await cover(() => { loadWorld(m.map, m.palette); game.menu(save.jet, save.weapon); setState('brief'); }, m); audio.music('menu'); audio.prepare();
-  $('briefT').textContent = m.title; $('briefP').textContent = m.brief; $('briefL').textContent = `${JETS[save.jet].name} ${JETS[save.jet].nick} with ${WEAPONS[save.weapon].name} ${WEAPONS[save.weapon].nick}`;
+  $('briefT').textContent = m.title; $('briefP').textContent = m.brief; $('briefL').textContent = `${JETS[save.jet].name} ${JETS[save.jet].nick} with ${WEAPONS[save.weapon].name}, ${WEAPONS[save.weapon].nick}`;
 }
 // ---- hangar
 let view = { kind: 'jet', id: 'f16' };
 function openHangar(from) { backTo = from; view = { kind: 'jet', id: save.jet }; setState('hangar'); paintHangar(); }
 function paintHangar() {
-  const rack = (el, set, note, kind) => { $(el).hidden = view.kind !== kind; $(el).innerHTML = Object.entries(set).map(([id, x]) => `<button data-k="${kind}" data-id="${id}" class="${view.kind === kind && view.id === id ? 'sel' : ''}">${x.name}<small>${note(id, x)}</small></button>`).join(''); };
+  const rack = (el, set, note, kind) => { $(el).hidden = view.kind !== kind; $(el).innerHTML = Object.entries(set).map(([id, x]) => `<button data-k="${kind}" data-id="${id}" data-on="${x.on || ''}" class="${view.kind === kind && view.id === id ? 'sel' : ''}">${x.name}<small>${note(id, x)}</small></button>`).join(''); };
   const owned = (own, cur) => (id, x) => (id === cur ? 'in use' : own.includes(id) ? '' : num(x.cost)); rack('jets', JETS, owned(save.jets, save.jet), 'jet'); rack('weps', WEAPONS, owned(save.weapons, save.weapon), 'wep'); rack('shops', SHOP, (id) => `${save.shop[id] || 0} of ${shopMax(id)}`, 'shop');
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === view.kind);
   const K = view.kind, x = { jet: JETS, wep: WEAPONS, shop: SHOP }[K][view.id], lv = save.shop[view.id] || 0, own = K === 'shop' ? false : (K === 'jet' ? save.jets : save.weapons).includes(view.id), cur = K === 'shop' ? lv >= shopMax(view.id) : (K === 'jet' ? save.jet : save.weapon) === view.id, cost = K === 'shop' ? shopCost(view.id) : x.cost;
   if (K === 'jet' && game.kind !== view.id) { game.menu(view.id, save.weapon); game.show = 1; game.reveal = .25; }
-  if ($('hangT').textContent !== x.name) for (const [id, t] of [['hangT', x.name], ['hangP', x.about], ['traits', '']]) { const el = $(id); el.className = ''; void el.offsetWidth; el.textContent = ''; const s = document.createElement('span'); s.textContent = t; el.append(s); if (id === 'hangP' && x.nick) { const n = document.createElement('b'); n.textContent = x.nick; el.prepend(n, ' '); } if (id === 'traits') el.replaceChildren(...['pros', 'cons'].flatMap((k) => (x[k] || []).map((t) => { const li = document.createElement('li'); li.className = k; li.textContent = t; return li; }))); el.className = 'swap'; }
-  const bars = K === 'jet' ? [['Speed', x.speed, .74, 1.2], ['Turn', x.turn, .86, 1.32], ['Hull', x.hull, 50, 170], ['Gun', x.gun, .5, 2], ['Missiles', x.msl, 25, 60], ['Special', x.sp, 0, 14]] : K === 'wep' ? [['Damage', x.kind === 'laser' ? x.dmg * 2 : x.kind === 'rocket' ? x.dmg * 5 : x.dmg, 40, 480], ['Targets', x.spread || x.splash > 100 ? 4 : x.n, 0, 4], ['Range', x.range, 500, 3400], ['Reload', 1 / x.reload, 0, .32]] : [['Level', lv, 0, shopMax(view.id)]];
+  if ($('hangT').textContent !== x.name) for (const [id, t] of [['hangT', x.name], ['hangP', x.about], ['traits', '']]) { const el = $(id); el.className = ''; void el.offsetWidth; el.textContent = ''; const s = document.createElement('span'); s.textContent = t; el.append(s); if (id === 'hangP' && x.nick) { const n = document.createElement('b'); n.textContent = x.full ? `${x.full}, ${x.nick}. ${x.far}.` : x.nick; el.prepend(n, ' '); } if (id === 'traits') el.replaceChildren(...['pros', 'cons'].flatMap((k) => (x[k] || []).map((t) => { const li = document.createElement('li'); li.className = k; li.textContent = t; return li; }))); el.className = 'swap'; }
+  const bars = K === 'jet' ? [['Speed', x.speed, .74, 1.2], ['Turn', x.turn, .86, 1.32], ['Hull', x.hull, 50, 170], ['Gun', x.gun, .5, 2], ['Missiles', x.msl, 25, 60], ['Special', x.sp, 0, 14]] : K === 'wep' ? [['Damage', x.kind === 'laser' ? x.dmg * 2 : x.kind === 'rocket' ? x.dmg * 5 : x.spread ? x.dmg * 2 : x.dmg, 40, 380], ['Targets', x.spread ? 4 : x.kind === 'rail' ? 3 : x.splash > 250 ? 4 : x.splash > 100 ? 3 : x.n, 0, 4], ['Range', x.range, 500, 3200], ['Shots', x.sp * x.slots ** .3, .5, 4]] : [['Level', lv, 0, shopMax(view.id)]];
   $('spec').dataset.k = K; const B = $('bars'), key = K + bars.length; if (B.dataset.k !== key) { B.dataset.k = key; B.innerHTML = bars.map(([n]) => `<dt>${n}</dt><dd><i style="transform:scaleX(0)"></i></dd>`).join(''); void B.offsetWidth; } bars.forEach(([, v, a, b], i) => (B.querySelectorAll('i')[i].style.transform = `scaleX(${Math.max(K === 'shop' ? 0 : .08, Math.min(1, (v - a) / (b - a))).toFixed(2)})`));
   $('hangNext').textContent = K === 'shop' ? x.step + (view.id === 'start' || view.id === 'life' ? '' : ' per level') : '';
   const t = $('take'), short = cost - save.credits; t.disabled = cur || (!own && short > 0); $('toPaint').hidden = K !== 'jet'; t.textContent = cur ? (K === 'shop' ? 'Fully upgraded' : 'In use') : own ? `Use ${x.name}` : short > 0 ? `${num(short)} more needed` : `Buy for ${num(cost)}`;
@@ -271,7 +271,7 @@ game.onEvent = (k, d, now) => {
   if (k === 'hit') say('Hit', '', .8);
   if (k === 'miss') say('Missed', '', .8);
   if (k === 'order') paintOrder(d);
-  if (k === 'kill') say(`${d.name} destroyed +${num(d.pts)}${d.combo > 1 ? ` (x${d.combo})` : ''}`, 'kill', 1.4);
+  if (k === 'kill') say(`${d.name} destroyed +${num(d.pts)}${d.how ? `, ${d.how.toLowerCase()}` : ''}${d.combo > 1 ? ` (x${d.combo})` : ''}`, 'kill', 1.4);
   if (k === 'end') audio.music(d === 'win' ? 'win' : 'lose', false);
 };
 function countUp(el, to, pre) { const t0 = performance.now() + 500, run = (t) => { if (!el.isConnected) return; const k = Math.min(1, Math.max(0, (t - t0) / 900)); el.textContent = pre + num(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(run); }; run(t0); }
@@ -329,7 +329,7 @@ initUpdate({ desktop, inFlight: () => state === 'play', before: () => { audio.pl
 $('toWipe').onclick = () => {
   audio.play('tap'); const s = save, won = Object.keys(s.best).length, up = Object.values(s.shop).reduce((a, n) => a + n, 0), n = (k, one, many) => `${num(k)} ${k === 1 ? one : many}`;
   $('wipeP').textContent = mode.free ? 'This starts Free Play over. Your normal progress is not touched.' : 'This cannot be undone. You will lose:';
-  $('wipeL').innerHTML = mode.free ? '' : [`${num(s.credits)} credits`, n(s.jets.length - 1, 'bought jet', 'bought jets'), n(s.weapons.length - 1, 'bought weapon', 'bought weapons'), n(won, 'finished mission', 'finished missions'), n(up, 'permanent upgrade', 'permanent upgrades'), s.run ? 'your current Long War' : ''].filter((x) => x && !x.startsWith('0 ')).map((x, i) => `<li style="--n:${i}">${x}</li>`).join('') || '<li>nothing yet, this is a new game</li>';
+  $('wipeL').innerHTML = mode.free ? '' : [`${num(s.credits)} credits`, n(s.jets.length - 1, 'bought jet', 'bought jets'), n(s.weapons.length - 2, 'bought weapon', 'bought weapons'), n(won, 'finished mission', 'finished missions'), n(up, 'permanent upgrade', 'permanent upgrades'), s.run ? 'your current Long War' : ''].filter((x) => x && !x.startsWith('0 ')).map((x, i) => `<li style="--n:${i}">${x}</li>`).join('') || '<li>nothing yet, this is a new game</li>';
   $('wipeK').textContent = 'Settings, controls and paint jobs stay.'; setState('wipe');
 };
 $('wipeYes').onclick = async () => { if (state !== 'wipe') return; audio.play('boom', .5); resetSave(); wearAll(); pick = 0; settingsOnly = false; await goMenu(); $('pitch').textContent = mode.free ? 'Free Play starts over.' : 'Your progress is erased. Welcome to your first day, Comet.'; };
