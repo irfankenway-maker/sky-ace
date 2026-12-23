@@ -54,7 +54,7 @@ export class Hud {
   }
   // a solid slanted plate, so it reads over fields, sea and sky alike, with the health of the target along its foot
   plate(x, y, text, col, hot, hp) {
-    const c = this.x; c.font = F19; const W = c.measureText(text).width / 2 + 10; x = Math.max(W + 8, Math.min((this.box && y + 34 > this.box.y ? this.box.x - (this.touch ? 0 : 180) : this.touch && y > this.h * .3 ? this.w - 190 : this.w) - W - 8, x)); c.beginPath(); c.moveTo(x - W + 4, y); c.lineTo(x + W + 4, y); c.lineTo(x + W - 4, y + 23); c.lineTo(x - W - 4, y + 23); c.closePath(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.fillStyle = col; c.fill();
+    const c = this.x; c.font = F19; const W = c.measureText(text).width / 2 + 10; const m = this.box, left = m && m.x < this.w / 2; x = Math.max((left && y < m.y + m.s ? m.x + m.s : 0) + W + 8, Math.min((m && !left && y + 34 > m.y ? m.x - 180 : this.touch && y > this.h * .3 ? this.w - 190 : this.w) - W - 8, x)); c.beginPath(); c.moveTo(x - W + 4, y); c.lineTo(x + W + 4, y); c.lineTo(x + W - 4, y + 23); c.lineTo(x - W - 4, y + 23); c.closePath(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.fillStyle = col; c.fill();
     c.textAlign = 'center'; c.fillStyle = hot ? '#fff' : DARK; c.fillText(text, x, y + 17.5); if (hp < 1) { c.fillStyle = DARK; c.fillRect(x - W, y + 25, W * 2, 5); c.fillStyle = col; c.fillRect(x - W + 1, y + 26, (W * 2 - 2) * Math.max(0, hp), 3); }
   }
   edge(q, col, s) {
@@ -67,7 +67,7 @@ export class Hud {
   // Your jet sits below the middle and always flies up. Aircraft are arrows that point where they fly, ground targets are squares, missiles are darts with a tail.
   radar(g) {
     const m = this.place(); if (!m) return; const c = this.x, S = m.s, u = Math.max(1, S / 118), p = g.p, ox = m.x + S / 2, oy = m.y + S * .62, K = S * .62 / 1000, hot = !!g.inc, blink = Math.sin(g.t * 16) > -.2;
-    c.save(); c.beginPath(); c.roundRect(m.x, m.y, S, S, 5); c.fillStyle = 'rgba(30,22,54,.74)'; c.fill(); c.strokeStyle = hot && blink ? FOE : 'rgba(255,243,226,.5)'; c.lineWidth = hot ? 2.5 : 1.5; c.stroke(); c.clip();
+    c.save(); c.beginPath(); c.roundRect(m.x, m.y, S, S, 5); c.fillStyle = m.x < this.w / 2 ? 'rgba(30,22,54,.56)' : 'rgba(30,22,54,.74)'; c.fill(); c.strokeStyle = hot && blink ? FOE : 'rgba(255,243,226,.5)'; c.lineWidth = hot ? 2.5 : 1.5; c.stroke(); c.clip();
     const co = Math.cos(p.yaw), si = Math.sin(p.yaw), at = (x, z) => { const dx = x - p.pos.x, dz = z - p.pos.z; return [(dx * co - dz * si) * K, (dx * si + dz * co) * K]; }, turn = (v) => Math.atan2(v.x * co - v.z * si, -(v.x * si + v.z * co));
     // a grid that slides and turns with the world
     c.strokeStyle = 'rgba(255,243,226,.1)'; c.lineWidth = 1; c.beginPath(); const G = 400, L = 2000, gx = Math.round(p.pos.x / G) * G, gz = Math.round(p.pos.z / G) * G; for (let i = -4; i <= 4; i++) for (const [x0, z0, x1, z1] of [[gx + i * G, gz - L, gx + i * G, gz + L], [gx - L, gz + i * G, gx + L, gz + i * G]]) { const a = at(x0, z0), b = at(x1, z1); c.moveTo(ox + a[0], oy + a[1]); c.lineTo(ox + b[0], oy + b[1]); } c.stroke();

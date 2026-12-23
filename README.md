@@ -18,7 +18,7 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Speed**: hold the throttle to gain or lose speed; let go and the jet carries it, easing back to cruise slowly. Climbs and hard turns cost speed, dives give it back, and too slow is a stall. Power and brakes together in a turn (on a phone, brakes all the way down) pull a High-G turn. **Boost meter** in Settings brings back the older speed control.
 - **Eye button**: switch between the cockpit and the view from behind.
 - **Flares**: one press throws off every missile chasing you, then they need a few seconds to reload. The button lights up when a missile is on its way.
-- **Map**, bottom right: arrows are aircraft and point where they fly, squares are ground targets, darts are missiles.
+- **Map**, top left on a phone and bottom right with a controller: arrows are aircraft and point where they fly, squares are ground targets, darts are missiles.
 - **Squadron button**: attack my target, pick your own targets, cover me, form up on me.
 - **Controller**: left stick steers, R2 and L2 speed up and slow down, B missile, X special, L1 flares, Y target, A guns, D-pad squadron orders, right stick looks around, and clicking it switches to the cockpit. **Change controls** in Settings puts any action on any button, two buttons each, and can swap the sticks.
 - **Frame rate limit**: 30, 45, 60, 90 or 120 in Settings and in the pause menu. The game plays at the same speed at every rate.

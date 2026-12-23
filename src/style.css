@@ -265,14 +265,14 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 @media(max-height:370px){#routes{top:24%;height:33%}.acts .big{font-size:28px;padding:11px 24px 13px;min-width:140px}#pause .big{min-width:110px;font-size:26px}#pause .txt{font-size:20px;padding:8px 6px}#brief .card{gap:8px}#briefP{font-size:21px}#briefL{font-size:19px}#briefLv{font-size:20px;gap:4px 6px}#briefLv button{font-size:18px;padding:4px 9px 5px}#briefLv p{display:none}}
 /* settings on a phone: the buttons go under the title, the switches take three columns */
 @media (max-height:440px) and (min-aspect-ratio:17/10){#pause.dim{grid-template:auto 1fr/auto 1fr;gap:0 26px}#pause h2{grid-area:1/1}#pause .acts{grid-area:2/1;align-self:end;justify-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:4px}#pause .acts .row{flex-wrap:wrap;justify-content:flex-start;max-width:200px;gap:0 10px}#pause #opts{grid-area:1/2/3/3;align-self:center;grid-template-columns:repeat(3,1fr);gap:0 20px}#opts label{font-size:20px;gap:8px}#opts input[type=range]{width:84px}.pad #opts .lvl,.pad #opts .seg{min-height:34px;padding-bottom:3px}.pad #opts label{min-height:36px}.pad #pause .acts .row{gap:0 14px}}
-/* ---- 4.0: square map in the bottom right corner, flares, and less on the screen */
-#mapBox{position:absolute;width:118px;height:118px;right:calc(var(--sr) + 210px);bottom:var(--sb);pointer-events:none}.manual #mapBox{bottom:calc(var(--sb) + 80px)}
+/* ---- 4.0: square map (top left on a phone, clear of the jet and the thumbs; bottom right with a controller), flares, and less on the screen */
+#mapBox{position:absolute;width:118px;height:118px;left:var(--sl);top:calc(var(--st) + 52px);pointer-events:none}
 #hull{width:150px;height:9px}#time{font-size:23px}#wingT,#dpad{opacity:0;transition:opacity .5s}#wingT.on,#dpad.on{opacity:1;transition-duration:.12s}
 #flare{width:62px;height:62px;right:calc(var(--sr) + 96px);bottom:calc(var(--sb) + 162px)}#flare>svg:first-child{width:52%;fill:var(--sun)}#flare b{position:absolute;font-size:26px;font-weight:800;line-height:1}#flare.off>svg:first-child{opacity:.22}
 #flare.hot{background:var(--sun);border-color:#fff;animation:arrive .5s ease-out .25s backwards,flash .34s ease-in-out infinite alternate!important}#flare.hot>svg:first-child{fill:var(--ink)}@keyframes flash{to{transform:scale(1.14);box-shadow:0 0 0 7px #ffd08a55}}
 #coach .b{bottom:calc(var(--sb) + 232px)}#coach .f{right:calc(var(--sr) + 214px);bottom:calc(var(--sb) + 130px)}#coach .x{right:calc(var(--sr) + 172px);bottom:calc(var(--sb) + 176px);width:170px;text-align:right}.manual #coach .f{bottom:calc(var(--sb) + 206px)}
 /* with a controller the round buttons become three quiet lines beside the map */
-.pad{--map:158px}.pad #mapBox{width:var(--map);height:var(--map);right:var(--sr);bottom:var(--sb)}.pad #target,.pad #fire,.pad #thr::after{display:none!important}
+.pad{--map:158px}.pad #mapBox{width:var(--map);height:var(--map);left:auto;top:auto;right:var(--sr);bottom:var(--sb)}.pad #target,.pad #fire,.pad #thr::after{display:none!important}
 .pad #missile,.pad #special,.pad #flare{display:flex;align-items:center;gap:9px;width:132px;height:34px;right:calc(var(--sr) + var(--map) + 28px);border:0;border-radius:4px;background:#1e16369e;padding:0 10px 0 42px;box-sizing:border-box;margin:0}
 .pad #missile{bottom:calc(var(--sb) + 80px)}.pad #special{bottom:calc(var(--sb) + 40px)}.pad #flare{bottom:var(--sb)}
 .pad #missile>svg,.pad #special>svg:first-child,.pad #flare>svg:first-child{width:22px;flex:none;margin:0}.pad #missile b,.pad #special b,.pad #flare b{position:static;font-size:23px;margin-left:auto;order:3}.pad #missile.ready{background:#d42a3ad9}
@@ -282,7 +282,7 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 .pad #coach .f,.pad #coach .b,.pad #coach .x{right:var(--sr);bottom:calc(var(--sb) + 172px);width:250px}
 @media (max-height:440px){.pad{--map:132px}.pad #coach .f,.pad #coach .b,.pad #coach .x{bottom:calc(var(--sb) + 146px)}}
 #say{font-size:23px;top:28%!important}#say.kill{font-size:21px}#radio{font-size:18px;background:#241a3d80}
-@media (max-width:790px){body:not(.pad) #mapBox{width:106px;height:106px;right:calc(var(--sr) + 206px)}}body:not(.pad) #radio{max-width:min(44vw,420px)}
+@media (max-width:790px){body:not(.pad) #mapBox{width:106px;height:106px}}body:not(.pad) #radio{max-width:min(44vw,420px)}
 /* upgrade cards: each family has its own colour and picture */
 .miss{--f:#ff9d7a}.guns{--f:#ffd08a}.fly{--f:#8fc1ff}.hull{--f:#9be3a8}.trick{--f:#ffb3dd}.team{--f:#8fe6e0}.deal{--f:#ff6b6b}
 #cards button{border-top:6px solid var(--f);padding:11px 16px 12px;gap:4px;overflow:hidden;background:#33285a linear-gradient(180deg,color-mix(in srgb,var(--f) 20%,transparent),transparent 58%)}#cards .rare{border-color:var(--f);background-color:#56356a}
