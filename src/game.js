@@ -93,27 +93,36 @@ export class Game {
     for (const f of this.allies) { f.obj.visible = true; f.yaw = yaw; f.pitch = f.roll = 0; f.pos.copy(this.slot(f, a)); f.pos.y = Math.max(f.pos.y, heightAt(f.pos.x, f.pos.z) + 40); }
     if (mission.goal) this.startGoal(mission.goal); if (TW === 'sams') for (let i = 0; i < 3; i++) { const an = yaw + (i - 1) * .7, R = 1000 + i * 250; this.guard('sam', x - Math.sin(an) * R, z - Math.cos(an) * R); }
     if (mission.kind) this.onEvent('chat', 'open_' + mission.kind); else this.onEvent('radio', mission.open); if (mission.start) this.onEvent('wave', mission.start);
+    // the first enemies are already in the air when the curtain lifts
+    this.opening = true; if (mission.waves[0]) { this.wave = 0; this.waveT = 2.2; this.spawnWave(mission.waves[0]); if (mission.waves[0].say) this.onEvent('radio', mission.waves[0].say); } this.stepGoal?.(1e-6); this.opening = false;
   }
   menu(jet, weapon) { this.W = WEAPONS[weapon]; this.setJet(jet); this.base(); this.mode = 'menu'; this.show = 0; const w = this.world; this.place(0, Math.max(heightAt(0, 1300) + 160, w.canyonMap ? 470 : 380), 1300, Math.PI / 2); this.p.speed = 95; }
   isMust(type, wv) { const T = TYPES[type]; return wv.tgt ? wv.tgt.includes(type) : wv.boss ? !!T.must : !!T.site || !!T.must || !wv.sites?.length; }
 
   // ---------------------------------------------------------------- spawning
+  // Nothing may appear out of thin air in front of the player. How far a place is outside the view, in radians: below 0 it can be seen. `opening` is the moment before the curtain lifts, when anything goes.
+  hidden(x, z) { const p = this.p, c = this.cam, half = Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect), to = Math.atan2(p.pos.x - x, p.pos.z - z); c.getWorldDirection(n); let off = Math.abs(wrap(to - p.yaw)); if (Math.hypot(n.x, n.z) > .3) off = Math.min(off, Math.abs(wrap(to - Math.atan2(-n.x, -n.z)))); return off - half - .22; }
+  // Where the next wave comes from: a side you are not looking at, as far out as they like to start, and over the map.
+  entry(R) {
+    const p = this.p; let best = null, bs = 1e9; for (let k = 0; k < 40; k++) { const an = p.yaw + (Math.random() - .5) * 6.283, x = p.pos.x - Math.sin(an) * R, z = p.pos.z - Math.cos(an) * R, h = this.hidden(x, z), s = (h < .12 ? 3000 - h * 2000 : h * 260) + Math.max(0, Math.hypot(x, z) - ARENA) * 1.4 + Math.random() * 200; if (s < bs) { bs = s; best = an; } }
+    const o = wrap(best - p.yaw); this.side3 = Math.abs(o) > 2.4 ? 'behind' : o > 0 ? 'the left' : 'the right'; return best;
+  }
   spawnWave(wv) {
-    const p = this.p; let i = 0; this.column = null;
+    const p = this.p, open = this.opening; let i = 0; this.column = null; this.side3 = '';
     for (const type of wv.sites || []) {
       const sea = TYPES[type].sea, pool = sea ? this.seaPool : this.sitePool; let best = null, bs = 1e9; const want = (TYPES[type].msl ? 1250 : 1000) + (i >> 1) * 320, near = (type === 'tank' || TYPES[type].near) && this.column;
-      for (const s of pool) { const dx = s.x - p.pos.x, dz = s.z - p.pos.z, D = Math.hypot(dx, dz); if (Math.hypot(s.x, s.z) > ARENA - 350) continue; const front = 1 - (dx * p.fwd.x + dz * p.fwd.z) / (D || 1); const s2 = near ? Math.hypot(s.x - near.x, s.z - near.z) + (s.shut || 0) * 3 : Math.abs(D - want) + front * 330 + (D < 420 ? 2000 : 0) + Math.random() * 130 + (s.shut || 0) * 14; if (s2 < bs) { bs = s2; best = s; } }
+      for (const s of pool) { const dx = s.x - p.pos.x, dz = s.z - p.pos.z, D = Math.hypot(dx, dz); if (Math.hypot(s.x, s.z) > ARENA - 350) continue; const front = 1 - (dx * p.fwd.x + dz * p.fwd.z) / (D || 1); const s2 = near ? Math.hypot(s.x - near.x, s.z - near.z) + (s.shut || 0) * 3 : Math.abs(D - want) + (open ? front * 330 : this.hidden(s.x, s.z) < 0 ? 2500 : 0) + (D < 420 ? 2000 : 0) + Math.random() * 130 + (s.shut || 0) * 14; if (s2 < bs) { bs = s2; best = s; } }
       if (!best) best = pool[0] || this.world.sites[0]; if (type === 'tank' || TYPES[type].near) this.column = best; const keep = (s) => Math.hypot(s.x - best.x, s.z - best.z) > TYPES[type].gap; if (sea) this.seaPool = pool.filter(keep); else this.sitePool = pool.filter(keep);
-      this.add(type, wv, (d) => { d.pos.set(best.x, best.h + d.T.cy, best.z); d.base = best.h; d.obj.position.set(best.x, best.h, best.z); d.obj.rotation.set(0, Math.random() * 6, 0); }); i++;
+      this.add(type, wv, (d) => { d.pos.set(best.x, best.h + d.T.cy, best.z); d.base = best.h; d.obj.position.set(best.x, best.h, best.z); d.obj.rotation.set(0, Math.random() * 6, 0); if (!open) d.msl += 3; }); i++;
     }
     if (wv.boss) {
       const B = this.boss = { pos: V().set(0, 620, -500), yaw: Math.PI / 2, t: 0, fall: 0 }; this.lev.visible = true; this.lev.rotation.set(0, B.yaw, 0); this.lev.position.copy(B.pos); this.lev.updateMatrixWorld();
       for (const o of LEV.engines) this.add('engine', wv, (d) => (d.off = o)); for (const o of LEV.turrets) this.add('turret', wv, (d) => { d.off = o; d.flip = o[1] < 0; }); this.moveBoss(0);
     }
     // harder flights bring escorts: not mission targets, but they come for you
-    i = 0; const grunt = this.D.extra > 1 && this.wave > 0 ? 'mig29' : 'mig21', extra = wv.boss || wv.plain || this.wave < 0 ? [] : Array(this.D.extra).fill(grunt), own = (wv.air || []).length; for (const type of [...(wv.air || []), ...extra]) {
-      const ang = p.yaw + (i % 2 ? 1 : -1) * (.12 + .16 * (i >> 1)) + (Math.random() - .5) * .1, R = (TYPES[type].from || 1500) + i * 80;
-      this.add(type, wv, (d) => { d.pos.set(p.pos.x - Math.sin(ang) * R, 0, p.pos.z - Math.cos(ang) * R); const l = Math.hypot(d.pos.x, d.pos.z); if (l > ARENA * .9) { d.pos.x *= ARENA * .9 / l; d.pos.z *= ARENA * .9 / l; } d.pos.y = Math.max(heightAt(d.pos.x, d.pos.z) + 90, d.T.big ? 400 : 240, type === 'su57' ? 620 : 0); d.yaw = p.yaw + (Math.random() - .5); d.wp.copy(d.pos); if (i >= own) d.must = false; }); i++;
+    i = 0; const grunt = this.D.extra > 1 && this.wave > 0 ? 'mig29' : 'mig21', extra = wv.boss || wv.plain || this.wave < 0 ? [] : Array(this.D.extra).fill(grunt), own = (wv.air || []).length, all = [...(wv.air || []), ...extra], way = open || !all.length ? p.yaw : this.entry(Math.max(...all.map((t) => TYPES[t].from || 1500))); for (const type of all) {
+      const ang = way + (open ? (i % 2 ? 1 : -1) * (.12 + .16 * (i >> 1)) : (i % 2 ? 1 : -1) * .05 * (i + 1 >> 1)) + (Math.random() - .5) * .06, R = (TYPES[type].from || 1500) + (open ? 600 : 200) + i * 80;
+      this.add(type, wv, (d) => { d.pos.set(p.pos.x - Math.sin(ang) * R, 0, p.pos.z - Math.cos(ang) * R); const l = Math.hypot(d.pos.x, d.pos.z); if (open && l > ARENA * .97) { d.pos.x *= ARENA * .97 / l; d.pos.z *= ARENA * .97 / l; } d.pos.y = Math.max(heightAt(d.pos.x, d.pos.z) + 90, d.T.big ? 400 : 240, type === 'su57' ? 620 : 0); d.yaw = Math.atan2(d.pos.x - p.pos.x, d.pos.z - p.pos.z) + (open ? Math.random() - .5 : 0); d.wp.copy(d.pos); if (!open) d.msl += 5; if (i >= own) d.must = false; }); i++;
     }
   }
   add(type, wv, set) {
@@ -503,7 +512,7 @@ export class Game {
     if (this.time < 30 && !own && !this.said.time) { this.said.time = 1e9; this.call('time'); }
     if (this.need >= this.musts) { this.bonus = { time: own ? 0 : Math.round(this.time) * 20, hull: Math.round(this.hull / this.hullMax * 100) * 10 }; this.score += this.bonus.time + this.bonus.hull; this.finish('win'); }
     else if (this.time <= 0 && !own) { this.time = 0; this.finish('time'); }
-    else if (!this.drones.some((d) => d.must) && this.wave < W.length - 1) { this.waveT -= dt; if (this.waveT <= 0) { this.wave++; this.waveT = 2.2; const w = W[this.wave]; this.spawnWave(w); if (w.say) this.onEvent('radio', w.say); else if (this.wave) this.call(this.wave === W.length - 1 ? 'lastwave' : 'wave'); if (this.wave) { this.patch(this.run ? .15 : .2 + .15 * this.D.heal); this.sp = Math.min(this.spMax, this.sp + 2); } if (this.wave) this.onEvent('wave', this.wave === W.length - 1 ? 'Last wave' : `Wave ${this.wave + 1}`); } }
+    else if (!this.drones.some((d) => d.must) && this.wave < W.length - 1) { this.waveT -= dt; if (this.waveT <= 0) { this.wave++; this.waveT = 2.2; const w = W[this.wave]; this.spawnWave(w); if (w.say) this.onEvent('radio', w.say); else if (this.wave) this.call(this.wave === W.length - 1 ? 'lastwave' : 'wave'); if (this.wave) { this.patch(this.run ? .22 : .2 + .15 * this.D.heal); this.sp = Math.min(this.spMax, this.sp + 2); } if (this.wave) this.onEvent('wave', (this.wave === W.length - 1 ? 'Last wave' : `Wave ${this.wave + 1}`) + (this.side3 ? ` from ${this.side3}` : '')); } }
   }
   finish(r) {
     this.result = r; this.endT = 0; this.stars = r !== 'win' ? 0 : 1 + (this.hull >= this.hullMax * .7) + (this.time >= this.timeMax * .5);

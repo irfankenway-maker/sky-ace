@@ -16,7 +16,7 @@ const crate = () => { const g = new THREE.Group(), m = (geo, col) => g.add(new T
 export const GOALS = {
   // ---- setting up
   startGoal(q) {
-    const G = this.G = { ...q, t: 0, left: q.time || 0, next: 1.5, fly: 1.5, n: 0, through: 0, bits: [] }, p = this.p; this.musts = Infinity;
+    const G = this.G = { ...q, t: 0, left: q.time || 0, next: 1.5, fly: q.type === 'raid' ? 1.5 : 0, n: 0, through: 0, bits: [] }, p = this.p; this.musts = Infinity;
     if (q.type === 'escort') {
       const an = p.yaw + Math.PI, F = this.friend = { obj: this.cargo ||= makeDrone('c130'), pos: V(), vel: V(), fwd: V(), yaw: 0, an, hp: 0, max: Math.round(q.hp * (this.D.free ? 3 : 1) / this.D.hurt), y: 0, hurt: 0 }; F.hp = F.max; if (!F.obj.parent) this.scene.add(F.obj); F.obj.visible = true;
       F.an = Math.atan2(p.pos.x + p.fwd.x * 420, p.pos.z + p.fwd.z * 420); let top = 0; for (let k = 0; k < 40; k++) top = Math.max(top, ground(Math.sin(k / 40 * 6.283) * CIRCUIT, Math.cos(k / 40 * 6.283) * CIRCUIT)); F.y = clamp(top + 130, 340, 900); this.flyFriend(0); G.every = G.left / G.need;
@@ -29,7 +29,7 @@ export const GOALS = {
   // A stretch of dry, fairly level land for trucks to drive along.
   column2(q) {
     const p = this.p, G = this.G, S = this.world.sites; let best = null, bs = 1e9; const len = 1500;
-    for (let k = 0; k < 160; k++) { const s = pickOf(S), yaw = Math.random() * 6.283, dx = -Math.sin(yaw), dz = -Math.cos(yaw), D = Math.hypot(s.x - p.pos.x, s.z - p.pos.z); if (D < 500 || Math.hypot(s.x + dx * len, s.z + dz * len) > ARENA - 250) continue; let was = s.h, bad = Math.abs(D - 1000) * .05; for (let L = 40; L <= len; L += 40) { const h = heightAt(s.x + dx * L, s.z + dz * L); bad += h < 3 ? 60 : Math.max(0, Math.abs(h - was) - 5) * 1.6; was = h; } if (bad < bs) { bs = bad; best = { s, dx, dz, yaw }; } }
+    for (let k = 0; k < 160; k++) { const s = pickOf(S), yaw = Math.random() * 6.283, dx = -Math.sin(yaw), dz = -Math.cos(yaw), D = Math.hypot(s.x - p.pos.x, s.z - p.pos.z); if (D < 500 || Math.hypot(s.x + dx * len, s.z + dz * len) > ARENA - 250) continue; let was = s.h, bad = Math.abs(D - 1000) * .05 + (G.cols && this.hidden(s.x, s.z) < 0 ? 120 : 0); for (let L = 40; L <= len; L += 40) { const h = heightAt(s.x + dx * L, s.z + dz * L); bad += h < 3 ? 60 : Math.max(0, Math.abs(h - was) - 5) * 1.6; was = h; } if (bad < bs) { bs = bad; best = { s, dx, dz, yaw }; } }
     const { s, dx, dz, yaw } = best; G.v = len / q.time; q.trucks.forEach((type, i) => { const off = -i * 72; this.add(type, { tgt: q.trucks }, (d) => { d.drive = { x: s.x, z: s.z, dx, dz, at: off, yaw }; d.must = type === 'truck'; d.yaw = yaw; this.driveOn(d, 0); }); });
     this.musts = q.trucks.filter((t) => t === 'truck').length * q.columns; G.cols = (G.cols || 0) + 1; this.column = null;
   },
@@ -73,7 +73,7 @@ export const GOALS = {
   hunt(dt) { if (this.mission.twist?.id !== 'hunted' || (this.hunted -= dt) > 0) return; this.hunted = 1e9; this.spawnWave({ air: ['su57'], tgt: [], plain: true }); const d = this.drones.at(-1); d.hp = d.max *= .5; this.onEvent('wave', 'An ace is after you'); this.onEvent('chat', 'hunted', d); },
   won() { this.need = this.musts = 0; },
   salvoIn(k) {
-    const G = this.G, an = Math.atan2(this.p.fwd.x, this.p.fwd.z) + (Math.random() - .5) * 2.8, R = 2150, x0 = G.home.x + Math.sin(an) * R, z0 = G.home.z + Math.cos(an) * R;
+    const G = this.G, R = 2150, nose = Math.atan2(this.p.fwd.x, this.p.fwd.z); let an = nose, bs = 1e9; for (let k = 0; k < 24; k++) { const o = nose + (Math.random() - .5) * 6.283, x = G.home.x + Math.sin(o) * R, z = G.home.z + Math.cos(o) * R, s = (this.hidden(x, z) < 0 ? 5000 : 0) + Math.hypot(x - this.p.pos.x, z - this.p.pos.z); if (s < bs) { bs = s; an = o; } } const x0 = G.home.x + Math.sin(an) * R, z0 = G.home.z + Math.cos(an) * R;
     for (let i = 0; i < k; i++) { const o = (i - (k - 1) / 2) * 120, back = (i % 2) * 130, x = x0 + Math.cos(an) * o + Math.sin(an) * back, z = z0 - Math.sin(an) * o + Math.cos(an) * back; this.add('cruise', { tgt: ['cruise'] }, (d) => { d.pos.set(x, ground(x, z) + 130, z); d.yaw = Math.atan2(-(G.home.x - x), -(G.home.z - z)); }); }
   },
   // Cruise missiles hug the ground on a straight line to their target.

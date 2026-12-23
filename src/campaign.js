@@ -234,7 +234,7 @@ const KINDS = {
   trucks: { name: 'Fuel run', about: 'Burn the fuel trucks before they get away.', maps: ['farm', 'desert', 'lakes', 'ice', 'gulf'], start: 'Stop every fuel truck', fail: ['They crossed the border', 'Hit the first truck in the line to win some time.'],
     goal: (l) => ({ type: 'convoy', time: 60, columns: 2, trucks: ['truck', 'truck', 'aaa', 'truck'].concat(l > 2 ? ['truck', 'aaa'] : ['truck']), want: 1 + (l > 2), pool: fighters(6, l) }) },
   escort: { name: 'Guard the transport', about: 'Keep the fighters off a cargo plane.', maps: ['town', 'farm', 'lakes', 'ice', 'islands', 'gulf', 'desert'], from: 1, start: 'Protect the transport', pay: .5, fail: ['The transport is down', 'Hit any fighter that chases the transport, and it will turn on you instead.'],
-    goal: (l) => ({ type: 'escort', time: 90, need: 5, hp: 240, want: 2, pool: fighters(8, l) }) },
+    goal: (l) => ({ type: 'escort', time: 90, need: 5, hp: 480, want: 2, pool: fighters(8, l) }) },
   intercept: { name: 'Missile attack', about: 'Shoot down cruise missiles before they hit.', maps: ['town', 'city', 'gulf', 'farm', 'islands'], from: 1, start: 'Stop the cruise missiles', pay: .7, fail: ['The town was hit', 'Fly out to meet each group, and use your guns when the missiles are close together.'],
     goal: (l) => ({ type: 'intercept', time: 150, salvos: l > 3 ? [4, 5, 5, 6] : l > 1 ? [4, 4, 5, 5] : [3, 4, 4], spare: l > 1 ? 3 : 2, want: 1 + (l > 1), pool: fighters(6, l) }) },
   raid: { name: 'Airfield raid', about: 'Hit the fighters before they take off.', maps: ['farm', 'desert', 'ice', 'lakes', 'gulf', 'islands'], from: 1, start: 'Hit them before they take off',
