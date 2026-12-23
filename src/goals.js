@@ -28,7 +28,7 @@ export const GOALS = {
       F.an = Math.atan2(p.pos.x + p.fwd.x * 420, p.pos.z + p.fwd.z * 420); let top = 0; for (let k = 0; k < 40; k++) top = Math.max(top, ground(Math.sin(k / 40 * 6.283) * CIRCUIT, Math.cos(k / 40 * 6.283) * CIRCUIT)); F.y = clamp(top + 130, 340, 900); this.flyFriend(0); G.every = G.left / G.need;
     }
     if (q.type === 'recon') {
-      const pool = this.world.sites.filter((s) => Math.hypot(s.x, s.z) < ARENA - 500 && (s.shut || 0) < 60); let at = p.pos; G.points = [];
+      const pool = this.world.sites.filter((s) => Math.hypot(s.x, s.z) < ARENA - 500 && (s.shut || 0) < 60 && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) > 750); let at = p.pos; G.points = [];
       for (let k = 0; k < G.need; k++) { let best = null, bs = 1e9; for (const s of pool) { if (G.points.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 620)) continue; const D = Math.hypot(s.x - at.x, s.z - at.z), v = Math.abs(D - (k ? 950 : 1150)) + Math.random() * 260 + (k ? 0 : (1 - ((s.x - at.x) * p.fwd.x + (s.z - at.z) * p.fwd.z) / D) * 500); if (v < bs) { bs = v; best = s; } } if (!best) break; const o = { x: best.x, y: best.h, z: best.z, obj: beam(), pos: V().set(best.x, best.h + 40, best.z) }; o.obj.position.set(o.x, o.y, o.z); this.scene.add(o.obj); G.bits.push(o.obj); G.points.push(o); at = o; }
       G.need = G.points.length; this.sitePool = this.sitePool.filter((s) => !G.points.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 90));
       G.points.forEach((o, i) => { if (i && q.guards[i - 1]) this.guard(q.guards[i - 1], o.x, o.z); });
