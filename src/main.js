@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { installFog, makeSky, setFogSky, SKIES } from './sky.js';
 import { buildWorld, MAPS, heightAt } from './world.js';
 import { FX } from './fx.js';
-import { Game, dirOf } from './game.js';
+import { Game, dirOf, STD } from './game.js';
 import { Hud } from './hud.js';
 import { Cockpit } from './cockpit.js';
-import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, save, persist, mode, setFree } from './campaign.js';
+import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, mods, save, persist, mode, setFree } from './campaign.js';
 import { PATTERNS, SCHEMES, SWATCHES, FINISH, PARTS, factory, clean, same, apply, dry, thumb } from './paint.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
 import { pace, due, RATES, aboutRate } from './pace.js';
@@ -150,7 +150,7 @@ $('paintDone').onclick = () => { audio.play('tap'); leavePaint(); }; $('toPaint'
 function spin(a, b) { game.turn += a; game.tilt = Math.max(-1.1, Math.min(1.25, game.tilt + b)); game.spun = 4; }
 
 // ---- the Long War: random sorties, an upgrade after each, one life
-function newRun() { save.run = { step: 0, boons: {}, hull: 1, lives: save.shop.life || 0, kills: 0, routes: routes(0), draft: null, picks: save.shop.start || 0 }; if (save.run.picks) save.run.draft = draw({}); persist(); }
+function newRun() { save.run = { step: 0, boons: {}, hull: 1, lives: save.shop.life || 0, kills: 0, routes: routes(0), draft: null, picks: save.shop.start || 0, rolls: 2 }; if (save.run.picks) save.run.draft = draw({}); persist(); }
 function openRun() {
   const r = save.run; if (r?.draft) return openDraft(); war = !!r; sel = 0; setState('run'); $('runGo').textContent = r ? 'Take off' : 'Start the run'; $('runQuit').hidden = !r; $('routes').hidden = $('track').hidden = !r; $('kit').hidden = !r;
   $('runP').textContent = r ? (r.step === RUN_LEN - 1 ? 'This is it. Bring down the mothership.' : 'Choose your next sortie.') : `Seven sorties, different every time. Pick an upgrade after each one. Get shot down and the run is over, but your credits and hangar stay.${save.wars ? ` Wars won: ${save.wars}.` : save.far ? ` Best so far: sortie ${save.far}.` : ''}`; if (r) paintRun();
@@ -158,14 +158,22 @@ function openRun() {
 function paintRun() {
   const r = save.run; $('track').innerHTML = Array.from({ length: RUN_LEN }, (_, i) => `<li class="${i < r.step ? 'done' : i === r.step ? 'now' : ''}"></li>`).join('');
   $('routes').innerHTML = r.routes.map((m, i) => `<li style="--n:${i}"><button data-i="${i}" class="${i === sel ? 'sel' : ''}" style="--g:${SWATCH(m)}"><b>${m.title}</b><p>${m.brief}</p><small>${m.place}${m.pay > 1 ? `, pays ${m.pay} times as much` : ''}</small></button></li>`).join('');
-  $('kit').innerHTML = `<span class="hp">Hull ${Math.round(r.hull * 100)}%${r.lives ? ', second chance ready' : ''}</span>` + Object.entries(r.boons).map(([k, n]) => `<span>${BOONS[k].name}${n > 1 ? ` ${n}` : ''}</span>`).join('');
+  $('kit').innerHTML = `<span class="hp">Hull ${Math.round(r.hull * 100)}%${r.lives ? ', second chance ready' : ''}</span>` + sets(r.boons) + Object.entries(r.boons).filter(([k]) => BOONS[k].of === 'deal').map(([k]) => `<span class="fam deal">${pic('deal')}<u>${BOONS[k].name}</u></span>`).join('');
 }
 $('routes').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sel = +b.dataset.i; audio.play('tap'); for (const x of $('routes').querySelectorAll('button')) x.classList.toggle('sel', x === b); };
+// The six families as small pictures, and how far along you are in each: three upgrades switch on its bonus.
+const PIC = { miss: 'M20.5 3.5c-4 .2-6.900 1.700-9.200 4.400L6.400 13.500l4.100 4.100 5.600-4.900c2.700-2.300 4.200-5.200 4.400-9.200zM5.500 14.500 3 21l6.500-2.500z', guns: 'M3 8h11v3H3zM3 13h11v3H3zM16 6l5 6-5 6z', fly: 'M12 2.500 14 9l8 5v2l-8-2.500-.5 5 2.500 2v1L12 20.500 8 21.500v-1l2.500-2-.5-5L2 16v-2l8-5z', hull: 'M12 2.500 20 5.500v6c0 5-3.300 8.300-8 10-4.700-1.700-8-5-8-10v-6z', trick: 'M12 2.500l1.800 5.700L19.500 6l-2.600 5 5.100 2.500-5.600 1.300.6 5.700L12 17l-5 3.500.6-5.700L2 13.500 7.100 11 4.500 6l5.700 2.200z', team: 'M12 2.500 15 9l-3-1.500L9 9zM5.500 11l3 6.500-3-1.500-3 1.500zM18.500 11l3 6.500-3-1.500-3 1.500z', deal: 'M12 2.500 22.500 21h-21zM10.800 9.500l.4 6h1.600l.4-6zM11 17v2h2v-2z' };
+const pic = (f) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${PIC[f]}"/></svg>`, pips = (n, add = 0) => `<i class="pips" aria-hidden="true">${Array.from({ length: SET }, (_, i) => `<b class="${i < n ? 'on' : i < n + add ? 'add' : ''}"></b>`).join('')}</i>`;
+const sets = (have) => Object.entries(FAMILIES).map(([f, x]) => [f, x, owned(have, f)]).filter(([f, , n]) => n && f !== 'deal').map(([f, x, n]) => `<span class="fam ${f}${n >= SET ? ' full' : ''}" title="${x.bonus}">${pic(f)}<u>${x.name}</u><s>${n}</s>${pips(n)}</span>`).join('');
 function openDraft() {
-  const r = save.run; war = true; setState('draft'); $('draftT').textContent = r.picks ? `Head start: choose ${r.picks > 1 ? `${r.picks} upgrades` : 'an upgrade'}` : 'Choose an upgrade';
-  $('cards').innerHTML = r.draft.map((k, i) => { const x = BOONS[k], n = r.boons[k] || 0; return `<li style="--n:${i}"><button data-k="${k}" class="${x.rare ? 'rare' : ''}"><b>${x.name}</b><p>${x.about}</p><small>${x.rare ? 'Rare' : n ? `You have ${n} of ${x.max}` : ''}</small></button></li>`; }).join('');
+  const r = save.run; war = true; setState('draft'); $('draftT').textContent = r.picks ? `Head start: choose ${r.picks > 1 ? `${r.picks} upgrades` : 'an upgrade'}` : 'Choose an upgrade'; paintDraft();
 }
-$('cards').onclick = (e) => { const b = e.target.closest('button'), r = save.run; if (!b || !r?.draft) return; const k = b.dataset.k; r.boons[k] = (r.boons[k] || 0) + 1; if (k === 'plate') r.hull = Math.min(1, r.hull + .3); audio.play('buy'); if (r.picks) r.picks--; r.draft = r.picks ? draw(r.boons) : null; persist(); openRun(); };
+function paintDraft() {
+  const r = save.run; $('sets').innerHTML = sets(r.boons) || `<span class="tip">Three from one family switch on its bonus.</span>`; $('reroll').textContent = r.rolls ? `New cards (${r.rolls} left)` : 'No new cards left'; $('reroll').disabled = !r.rolls;
+  $('cards').innerHTML = r.draft.map((k, i) => { const x = BOONS[k], F = FAMILIES[x.of], n = r.boons[k] || 0, c = owned(r.boons, x.of), deal = x.of === 'deal'; return `<li style="--n:${i}"><button data-k="${k}" class="${x.of}${x.rare ? ' rare' : ''}"><small class="of">${pic(x.of)}${F.name}${x.rare ? ', rare' : ''}</small><b>${x.name}</b><p>${x.about}</p>${deal ? `<p class="con">${x.con}</p>` : `<small class="set">${pips(c, 1)}${c === SET - 1 ? `<em>${F.bonus}</em>` : n ? `You have ${n} of ${x.max}` : c >= SET ? 'Bonus is on' : ''}</small>`}</button></li>`; }).join('');
+}
+$('reroll').onclick = () => { const r = save.run; if (!r?.draft || !r.rolls) return; r.rolls--; r.draft = draw(r.boons, 3, r.draft); audio.play('spray'); persist(); paintDraft(); if (pad.on) $('cards').querySelector('button').focus(); };
+$('cards').onclick = (e) => { const b = e.target.closest('button'), r = save.run; if (!b || !r?.draft) return; const k = b.dataset.k, f = BOONS[k].of; r.boons[k] = (r.boons[k] || 0) + 1; if (k === 'plate') r.hull = Math.min(1, r.hull + .3); audio.play('buy'); if (f !== 'deal' && owned(r.boons, f) === SET) audio.play('arch'); if (r.picks) r.picks--; r.draft = r.picks ? draw(r.boons) : null; persist(); openRun(); };
 $('war').onclick = () => { audio.startAudio(); audio.play('tap'); immerse(); openRun(); };
 $('runGo').onclick = () => { audio.play('tap'); if (!save.run) { newRun(); openRun(); } else { war = true; takeOff(); } };
 $('runHangar').onclick = () => { audio.play('tap'); openHangar('run'); };
@@ -216,7 +224,7 @@ function openKeys() { setState('keys'); $('keysP').textContent = HELP(); paintBi
 function paintBinds(...hot) {
   const row = (n, k, l, i) => `<div style="--n:${i}"><span>${n}</span>${l}</div>`;
   $('binds').innerHTML = Object.entries(ACTIONS).map(([k, [n]], i) => row(n, k, layout.keys[k].map((b, j) => `<button data-k="${k}" data-i="${j}" class="${hot.includes(k) ? 'new' : ''}" aria-label="${n}, ${j ? 'second' : 'first'} button: ${nameOf(b) || 'none'}">${chip(b)}</button>`).join(''), i)).join('')
-    + row('Steer with', 'steer', `<button data-k="steer" class="wide"><i>${layout.steer === 'l' ? 'Left stick' : 'Right stick'}</i></button>`, 13) + row('Other stick', 'look', `<button data-k="look" class="wide"><i>${layout.look ? 'Looks around' : 'Four buttons'}</i></button>`, 14); paintKeys();
+    + row('Steer with', 'steer', `<button data-k="steer" class="wide"><i>${layout.steer === 'l' ? 'Left stick' : 'Right stick'}</i></button>`, 14) + row('Other stick', 'look', `<button data-k="look" class="wide"><i>${layout.look ? 'Looks around' : 'Four buttons'}</i></button>`, 15); paintKeys();
 }
 function hush() { listen(null); clearTimeout(waitT); }
 $('binds').onclick = (e) => {
@@ -233,8 +241,8 @@ function litKeys() { for (const b of $('binds').querySelectorAll('[data-i]')) b.
 // the prompts in flight follow the layout
 const CROSS = { 12: 'u', 13: 'd', 14: 'l', 15: 'r' }, OWORD = { attack: 'Attack mine', split: 'Free fire', cover: 'Cover me', form: 'Form up' };
 function paintKeys() {
-  for (const [id, k] of [['missile', 'missile'], ['special', 'special'], ['target', 'next'], ['fire', 'fire'], ['thr', 'boost']]) $(id).dataset.b = keyName(k); document.querySelector('#opts em').textContent = keyName('view');
-  const at = Object.keys(OWORD).map((k) => [k, keysOf(k).find((b) => CROSS[b])]), cross = at.every(([, b]) => b); $('dpad').className = cross ? '' : 'list';
+  for (const [id, k] of [['missile', 'missile'], ['special', 'special'], ['flare', 'flare'], ['target', 'next'], ['fire', 'fire'], ['thr', 'boost']]) $(id).dataset.b = keyName(k); document.querySelector('#opts em').textContent = keyName('view');
+  const at = Object.keys(OWORD).map((k) => [k, keysOf(k).find((b) => CROSS[b])]), cross = at.every(([, b]) => b); $('dpad').classList.toggle('list', !cross);
   $('dpad').innerHTML = at.map(([k, b]) => `<b data-o="${k}" class="${cross ? CROSS[b] : ''}">${cross ? '' : `<i>${keyName(k) || 'None'}</i>`}${OWORD[k]}</b>`).join('') + (cross ? '<svg viewBox="0 0 60 60"><path d="M21 3h18v18h18v18H39v18H21V39H3V21h18z"/></svg>' : ''); for (const e of $('dpad').children) e.classList.toggle('sel', e.dataset.o === game.order);
 }
 const applySet = () => { for (const k of ['sound', 'music', 'voice']) audio.prefs[k] = settings[k]; audio.applyPrefs(); };
@@ -256,7 +264,8 @@ const radio = {
 function closeOrders() { $('orders').hidden = true; $('orderBtn').classList.remove('on'); game.menuSlow = false; }
 $('orderBtn').onpointerdown = (e) => { e.preventDefault(); if (!$('orders').hidden) return closeOrders(); audio.play('tap'); $('orders').innerHTML = ORDERS.map((o, i) => `<button data-o="${o.id}" class="${game.order === o.id ? 'sel' : ''}" style="animation-delay:${i * 30}ms">${o.name}</button>`).join(''); $('orders').hidden = false; $('orderBtn').classList.add('on'); game.menuSlow = true; };
 const squad = (o) => `Squadron: ${o.name.toLowerCase()}`;
-const paintOrder = (o) => { $('wingT').textContent = squad(o); for (const e of $('dpad').children) e.classList?.toggle('sel', e.dataset.o === o.id); };
+let fade = 0; const show = () => { clearTimeout(fade); for (const id of ['wingT', 'dpad']) $(id).classList.add('on'); fade = setTimeout(() => { for (const id of ['wingT', 'dpad']) $(id).classList.remove('on'); }, 5000); };   // the squadron's orders show for a moment, then make way
+const paintOrder = (o) => { show(); $('wingT').textContent = squad(o); for (const e of $('dpad').children) e.classList?.toggle('sel', e.dataset.o === o.id); };
 const give = (id) => { closeOrders(); if (state === 'play' && !game.result) game.setOrder(id); };
 $('orders').onpointerdown = (e) => { e.preventDefault(); const b = e.target.closest('button'); if (b) give(b.dataset.o); };
 addEventListener('keydown', (e) => { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && state === 'play') give(ORDERS[i].id); });
@@ -268,7 +277,7 @@ game.onEvent = (k, d, now) => {
   if (k === 'note' || k === 'nolock') say(d, '', 1.3);
   if (k === 'hit') say('Hit', '', .8);
   if (k === 'miss') say('Missed', '', .8);
-  if (k === 'order') { say(squad(d), '', 1.6); paintOrder(d); }
+  if (k === 'order') paintOrder(d);
   if (k === 'kill') say(`${d.name} destroyed +${num(d.pts)}${d.combo > 1 ? ` (x${d.combo})` : ''}`, 'kill', 1.4);
   if (k === 'end') audio.music(d === 'win' ? 'win' : 'lose', false);
 };
@@ -293,13 +302,13 @@ const P = (a, b) => (pad.on ? a : b), K = (k) => keyName(k) || 'its button', sid
 const STEPS = [['l', () => P(`Turn with the ${side()} stick`, 'Drag sideways to turn'), () => Math.abs(input.x) > .5], ['l', () => settings.pull ? P('Pull back to climb, push forward to dive', 'Pull down to climb, push up to dive') : P('Push forward to climb, pull back to dive', 'Push up to climb, pull down to dive'), () => Math.abs(input.y) > .5],
   ['f', () => P(`Yellow brackets mark your target. Hold it in view until they turn red, then press ${K('missile')}`, 'Yellow brackets mark your target. Hold it in view until they turn red, then launch'), () => game.missiles.some((m) => m.on && m.who === 'me')], ['f', () => P(`Tap ${K('next')} for the next target, hold ${K('next')} to look at it`, 'Tap for the next target, hold to look at it'), () => input.next || input.watch || game.pickT > 0],
   ['b', () => gas() ? P(`Hold ${K('boost')} to speed up, ${K('brake')} to slow down`, 'Push up to speed up, down to slow down') : P(`Hold ${K('boost')} to boost, ${K('brake')} to brake`, 'Top half boosts, bottom half brakes'), () => input.boost || input.brake], ...[['b', () => P(`Hold ${K('boost')} and ${K('brake')} together while you turn for a High-G turn`, 'Brake all the way down while you turn for a High-G turn'), () => !gas() || game.highG > .5]],
-  ['o', () => P($('dpad').className ? `Order your squadron: ${K('attack')} sends them at your target` : 'Order your squadron with the D-pad', 'Give your squadron an order'), () => game.orderT > 0], ['o', () => P(keyName('view') === 'R3' ? 'Press the right stick to see from the cockpit' : `Press ${K('view')} to see from the cockpit`, 'Tap the eye to see from the cockpit'), () => settings.cockpit]];
+  ['x', () => P(`Press ${K('flare')} to drop flares when a missile is on you`, 'Drop flares when a missile is on you'), () => game.lights.length > 0], ['o', () => P($('dpad').classList.contains('list') ? `Order your squadron: ${K('attack')} sends them at your target` : 'Order your squadron with the D-pad', 'Give your squadron an order'), () => game.orderT > 0], ['o', () => P(keyName('view') === 'R3' ? 'Press the right stick to see from the cockpit' : `Press ${K('view')} to see from the cockpit`, 'Tap the eye to see from the cockpit'), () => settings.cockpit]];
 function startCoach() { coach = 1; paintCoach(); }
-function paintCoach() { const s = STEPS[coach - 1]; $('coach').innerHTML = s ? `<span class="${s[0]}">${s[1]()}</span>` : ''; if (!s) coach = 0; }
+function paintCoach() { const s = STEPS[coach - 1]; if (s?.[0] === 'o') show(); $('coach').innerHTML = s ? `<span class="${s[0]}">${s[1]()}</span>` : ''; if (!s) coach = 0; }
 
 // ---------------------------------------------------------------- HUD values: write to the DOM only when they change
 const memo = {}; const set = (k, v, fn) => { if (memo[k] !== v) { memo[k] = v; fn(v); } };
-const hull = $('hull'), spRing = document.querySelector('#special .ring');
+const hull = $('hull'), spRing = document.querySelector('#special .ring'), flRing = document.querySelector('#flare .ring');
 function paintHud() {
   set('score', game.score, (v) => { $('score').textContent = num(v); if (v) $('score').animate([{ transform: 'scale(1.35)', color: '#ffd08a' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); });
   set('time', game.D.free ? -1 : Math.ceil(game.time), (v) => { $('time').hidden = v < 0; $('time').textContent = `${(v / 60) | 0}:${String(v % 60).padStart(2, '0')}`; $('time').classList.toggle('low', v <= 20); });
@@ -308,6 +317,7 @@ function paintHud() {
   set('msl', game.D.free ? '∞' : game.msl, (v) => { $('mslN').textContent = v; $('missile').classList.toggle('none', !v); });
   game.rails.forEach((r, i) => set('rail' + i, Math.round(r * 20) / 20, (v) => $('rails').children[i].style.setProperty('--k', v)));
   set('sp', game.D.free ? '∞' : game.sp, (v) => { $('spN').textContent = v; $('special').style.opacity = v ? 1 : .45; }); set('spT', Math.round(game.spT * 50) * 2, (v) => (spRing.style.strokeDashoffset = 100 - v));
+  set('fl', Math.ceil(game.flareWait), (v) => { $('flN').textContent = v || ''; $('flare').classList.toggle('off', v > 0); }); set('flT', Math.round((1 - game.flareWait / game.flareMax) * 50) * 2, (v) => (flRing.style.strokeDashoffset = 100 - v)); set('flHot', game.incoming && game.flareT <= 0, (v) => $('flare').classList.toggle('hot', v));
   set('lock', game.locked && game.rails.some((r) => r >= 1), (v) => $('missile').classList.toggle('ready', v));
   set('boost', Math.round((settings.speed === 'throttle' ? game.boosting - game.braking * 1.6 : game.boost) * 50) / 50, (v) => { $('fuel').style.transform = `scaleY(${Math.min(1, Math.abs(v))})`; $('fuel').classList.toggle('neg', v < 0); });
   set('blk', game.boostLock, (v) => $('thr').classList.toggle('empty', v));
@@ -315,7 +325,7 @@ function paintHud() {
 }
 function paintOver() { set('cl', FLYING.includes(state) ? Math.round(game.cloud * 72) / 100 : 0, (v) => ($('cloud').style.opacity = v)); set('hu', state === 'play' ? Math.round(Math.max(game.flash, game.hull < game.hullMax * .3 && !game.dead && !game.result ? .3 + .15 * Math.sin(game.t * 6) : 0) * 50) / 50 : 0, (v) => ($('hurt').style.opacity = v)); }
 
-initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr') });
+initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr'), flare: $('flare') });
 
 // ---------------------------------------------------------------- controller
 const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the jet'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
@@ -345,7 +355,7 @@ function frame(t) {
     if (before && slowMs > before * .94 && slowMs > G + 2.3) { dpr = c; capped = true; resize(); } else if (slowMs > G + 2.3 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < G + .9 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
   }
 }
-await goMenu(); if (debug) window.sa = { JETS, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;

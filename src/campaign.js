@@ -33,10 +33,10 @@ export const WEAPONS = {
 // How hard the enemy fights. react = seconds between enemy choices, hunt = how many come for you at once, evade = how often they shake off a missile, foes = enemy missiles in the air at once.
 export const LEVELS = {
   // Free Play: weapons and boost never run out, there is no clock, and nothing can bring you down.
-  free: { name: 'Free Play', about: 'Endless weapons, no clock, and nothing can bring you down.', free: true, hp: .5, hurt: .12, fire: .5, aim: .55, hunt: -1, evade: 0, foes: 1, seek: .75, extra: 0, wing: 1.2, heal: 6, lock: .35, time: 1, pay: 1 },
-  easy: { name: 'Cadet', about: 'A gentle flight.', hp: 1, hurt: 1, fire: 1, aim: 1, hunt: 0, evade: 0, foes: 1, seek: 1.12, extra: 0, wing: 1, heal: 1, lock: 1, time: 1, pay: .8 },
-  normal: { name: 'Fighter pilot', about: 'They dodge, hunt in packs and hit hard.', hp: 1.2, hurt: 1.2, fire: 1.2, aim: 1.4, hunt: 1, evade: .28, foes: 2, seek: 1.24, extra: 1, wing: .55, heal: .6, lock: 1.3, time: 1, pay: 1 },
-  ace: { name: 'Ace', about: 'For pilots who never fly straight. Pays half as much again.', hp: 1.4, hurt: 1.35, fire: 1.35, aim: 1.7, hunt: 2, evade: .38, foes: 3, seek: 1.4, extra: 2, wing: .4, heal: .3, lock: 1.5, time: .9, pay: 1.5 },
+  free: { name: 'Free Play', about: 'Endless weapons, no clock, and nothing can bring you down.', free: true, hp: .5, hurt: .12, fire: .5, aim: .55, hunt: -1, evade: 0, foes: 1, seek: .75, extra: 0, wing: 1.2, heal: 6, lock: .35, time: 1, pay: 1, flare: 4 },
+  easy: { name: 'Cadet', about: 'A gentle flight.', hp: 1, hurt: 1, fire: 1, aim: 1, hunt: 0, evade: 0, foes: 1, seek: 1.12, extra: 0, wing: 1, heal: 1, lock: 1, time: 1, pay: .8, flare: 13 },
+  normal: { name: 'Fighter pilot', about: 'They dodge, hunt in packs and hit hard.', hp: 1.2, hurt: 1.2, fire: 1.3, aim: 1.4, hunt: 1, evade: .28, foes: 2, seek: 1.24, extra: 1, wing: .55, heal: .6, lock: 1.3, time: 1, pay: 1, flare: 22 },
+  ace: { name: 'Ace', about: 'For pilots who never fly straight. Pays half as much again.', hp: 1.4, hurt: 1.35, fire: 1.45, aim: 1.7, hunt: 2, evade: .38, foes: 3, seek: 1.4, extra: 2, wing: .4, heal: .3, lock: 1.5, time: .9, pay: 1.5, flare: 25 },
 };
 // Permanent upgrades, bought once and kept in every mode. Five levels each.
 export const SHOP = {
@@ -49,30 +49,65 @@ export const SHOP = {
   life: { name: 'Second chance', about: 'Survive being shot down once in each run.', step: 'One extra life per run', base: 4000, max: 1 },
 };
 export const shopMax = (k) => SHOP[k].max || 5, shopCost = (k) => Math.round(SHOP[k].base * 1.7 ** (save.shop[k] || 0) / 50) * 50;
-// Upgrades found during a run. Each can be taken up to `max` times. rare = shows up less often.
-export const BOONS = {
-  twin: { name: 'Twin rails', about: 'Each missile button press launches two missiles.', max: 1, rare: true },
-  loader: { name: 'Fast loader', about: 'Missiles reload 25% faster.', max: 3 },
-  warhead: { name: 'Heavy warheads', about: 'Missiles do 25% more damage.', max: 3 },
-  frag: { name: 'Fragmentation', about: 'Missile hits also damage enemies close by.', max: 2 },
-  chain: { name: 'Chain reaction', about: 'Destroyed enemies explode and hurt others near them.', max: 2, rare: true },
-  barrel: { name: 'Hot barrels', about: 'Guns do 40% more damage.', max: 3 },
-  reach: { name: 'Long barrels', about: 'Guns open fire from 35% further away.', max: 2 },
-  lock: { name: 'Sharp seeker', about: 'Lock on twice as fast, and from wider angles.', max: 2 },
-  range: { name: 'Long eyes', about: 'Missiles lock from 30% further away.', max: 2 },
-  plate: { name: 'Extra plating', about: '25% more hull, and repairs it now.', max: 3 },
-  medic: { name: 'Field repairs', about: 'Each kill repairs 4% of your hull.', max: 3 },
-  flares: { name: 'Auto flares', about: 'Throws off one enemy missile every 18 seconds.', max: 2 },
-  burner: { name: 'Big burner', about: 'The jet speeds up harder, and the boost meter lasts longer.', max: 2 },
-  agile: { name: 'Thrust vectoring', about: 'Turn 15% tighter.', max: 2 },
-  special: { name: 'Extra pylons', about: 'Carry 50% more special missiles, refilled now.', max: 2 },
-  salvo: { name: 'Wide salvo', about: 'Special missiles hit two more targets.', max: 1, rare: true },
-  pack: { name: 'Wolf pack', about: 'Your wingmen do 40% more damage.', max: 3 },
-  foxes: { name: 'Fox two, fox two', about: 'Your wingmen launch missiles twice as often.', max: 1, rare: true },
-  streak: { name: 'Killing streak', about: 'Each kill in a row adds 8% damage, up to 40%.', max: 1, rare: true },
-  low: { name: 'Nap of the earth', about: 'Take 35% less damage while flying low.', max: 1 },
-  bounty: { name: 'Bounty', about: 'Earn 30% more credits this run.', max: 2 },
+// Upgrades found during a run. Six families; three upgrades from one family switch on its bonus.
+export const FAMILIES = {
+  miss: { name: 'Missiles', bonus: 'One more missile ready at a time' },
+  guns: { name: 'Guns', bonus: 'Guns do 25% more damage' },
+  fly: { name: 'Flying', bonus: 'Turn 8% tighter, speed up 20% quicker' },
+  hull: { name: 'Hull', bonus: 'Take 15% less damage' },
+  trick: { name: 'Decoys', bonus: 'Drop flares twice before they reload' },
+  team: { name: 'Support', bonus: 'Wingmen and special weapons do 25% more damage' },
+  deal: { name: 'Risky deal' },
 };
+export const SET = 3;
+// Each can be taken up to `max` times. rare = shows up less often. con = what a risky deal costs you.
+export const BOONS = {
+  loader: { of: 'miss', name: 'Fast loader', about: 'Missiles reload 22% faster.', max: 3 },
+  warhead: { of: 'miss', name: 'Heavy warheads', about: 'Missiles do 25% more damage.', max: 3 },
+  frag: { of: 'miss', name: 'Fragmentation', about: 'Missile hits also damage enemies close by.', max: 2 },
+  lock: { of: 'miss', name: 'Sharp seeker', about: 'Lock on 45% faster, and from wider angles.', max: 2 },
+  range: { of: 'miss', name: 'Long eyes', about: 'Lock and hit from 25% further away.', max: 2 },
+  sure: { of: 'miss', name: 'Stubborn missiles', about: 'Enemy flares fool your missiles half as often.', max: 2 },
+  opener: { of: 'miss', name: 'First strike', about: 'Missiles do 40% more damage to an enemy nobody has hit yet.', max: 1, rare: true },
+  follow: { of: 'miss', name: 'Follow-up shot', about: 'Every kill makes one missile ready at once.', max: 1, rare: true },
+  chain: { of: 'miss', name: 'Chain reaction', about: 'Destroyed enemies explode and hurt others near them.', max: 2, rare: true },
+  barrel: { of: 'guns', name: 'Hot barrels', about: 'Guns do 50% more damage.', max: 3 },
+  reach: { of: 'guns', name: 'Long barrels', about: 'Guns open fire from 35% further away.', max: 2 },
+  crack: { of: 'guns', name: 'Weak spots', about: 'Guns do twice the damage to the enemy you are locked on to.', max: 1 },
+  ripper: { of: 'guns', name: 'Strafing run', about: 'Guns do 70% more damage to ground targets and ships.', max: 2 },
+  heat: { of: 'guns', name: 'Hand over', about: 'Gun hits speed up your missile reload.', max: 1, rare: true },
+  streak: { of: 'guns', name: 'Killing streak', about: 'Each kill in a row adds 6% to all your damage, up to 30%.', max: 1, rare: true },
+  agile: { of: 'fly', name: 'Thrust vectoring', about: 'Turn 15% tighter.', max: 2 },
+  engine: { of: 'fly', name: 'Tuned engine', about: 'Speed up 30% quicker, with a higher top speed.', max: 2 },
+  keep: { of: 'fly', name: 'Clean wings', about: 'Lose 35% less speed in turns.', max: 2 },
+  gee: { of: 'fly', name: 'Hard to hit', about: 'Take 30% less damage while you brake or pull a High-G turn.', max: 1 },
+  low: { of: 'fly', name: 'Nap of the earth', about: 'Take 35% less damage while you fly low.', max: 1 },
+  fast: { of: 'fly', name: 'Need for speed', about: 'All your weapons do 25% more damage while you fly fast.', max: 1, rare: true },
+  plate: { of: 'hull', name: 'Extra plating', about: '20% more hull, and repairs 30% now.', max: 3 },
+  medic: { of: 'hull', name: 'Field repairs', about: 'Each kill repairs 3% of your hull.', max: 3 },
+  mend: { of: 'hull', name: 'Damage control', about: 'The hull slowly repairs itself when nobody has hit you for 5 seconds.', max: 2 },
+  stand: { of: 'hull', name: 'Last stand', about: 'Do 50% more damage while your hull is under half.', max: 1 },
+  react: { of: 'hull', name: 'Reactive armour', about: 'Shrugs off one hit every 12 seconds.', max: 1, rare: true },
+  flares: { of: 'trick', name: 'Quick flares', about: 'Flares are ready again 30% sooner.', max: 2 },
+  screen: { of: 'trick', name: 'Smoke screen', about: 'After you drop flares, nobody can launch at you for 7 seconds.', max: 2 },
+  dazzle: { of: 'trick', name: 'Dazzler', about: 'Your flares also make nearby fighters break off their attack.', max: 1 },
+  cloak: { of: 'trick', name: 'Radar paint', about: 'Enemies launch missiles at you 25% less often.', max: 2 },
+  cold: { of: 'trick', name: 'Payback', about: 'Dodge or fool a missile and all your own missiles are ready at once, and 5% of the hull is repaired.', max: 1, rare: true },
+  special: { of: 'team', name: 'Extra pylons', about: 'Carry 60% more special weapons.', max: 2 },
+  quick: { of: 'team', name: 'Quick pylons', about: 'Special weapons reload 28% faster.', max: 2 },
+  pack: { of: 'team', name: 'Wolf pack', about: 'Your wingmen do 40% more damage.', max: 3 },
+  escort: { of: 'team', name: 'Guardian', about: 'Your wingmen draw some missiles away from you, whatever their orders.', max: 1 },
+  bounty: { of: 'team', name: 'Bounty', about: 'Earn 30% more credits this run.', max: 2 },
+  salvo: { of: 'team', name: 'Wide salvo', about: 'Special weapons hit one more target, or last longer.', max: 1, rare: true },
+  foxes: { of: 'team', name: 'Fox two, fox two', about: 'Your wingmen launch missiles twice as often.', max: 1, rare: true },
+  resup: { of: 'team', name: 'Air drop', about: 'Every fourth kill gives you one special weapon back.', max: 1, rare: true },
+  glass: { of: 'deal', name: 'Glass wings', about: 'Do 35% more damage with everything.', con: '25% less hull', max: 1 },
+  tank: { of: 'deal', name: 'Flying tank', about: '35% more hull.', con: 'Turn 10% wider', max: 1 },
+  hair: { of: 'deal', name: 'Hair trigger', about: 'Missiles reload 45% faster.', con: 'Missiles do 20% less damage', max: 1 },
+  lone: { of: 'deal', name: 'Lone wolf', about: 'Do 30% more damage with everything.', con: 'Your wingmen do 60% less', max: 1 },
+  wanted: { of: 'deal', name: 'Most wanted', about: 'Earn 80% more credits this run.', con: 'Enemies launch 35% more missiles', max: 1 },
+};
+export const owned = (boons, of) => Object.entries(boons || {}).reduce((n, [k, v]) => n + (BOONS[k]?.of === of ? v : 0), 0);
 
 // Only control and the enemy ace speak. The three wingmen, Rook, Juno and Brick, fly without a word.
 const O = 'Sable', M = 'Magpie';
@@ -107,7 +142,7 @@ export const MISSIONS = [
     win: [[O, 'Air defences are down. Nicely done.']],
   },
   {
-    id: 'm3', title: 'White Teeth', map: 'ice', palette: 2, time: 240, brief: 'Bear bombers are crossing the frozen sea towards the mountains and Meridian City. Stop them before the clock runs out. Their escorts carry missiles: when you hear the warning, turn hard and keep turning.',
+    id: 'm3', title: 'White Teeth', map: 'ice', palette: 2, time: 240, brief: 'Bear bombers are crossing the frozen sea towards the mountains and Meridian City. Stop them before the clock runs out. Their escorts carry missiles: when you hear the warning, drop flares and turn hard.',
     open: [[O, 'Heavy bombers, heading for Meridian City. If they clear the mountains, we can\'t stop them.']],
     waves: [
       { air: ['tu95', 'tu95', 'mig29', 'mig21'], tgt: ['tu95'] },
@@ -193,15 +228,25 @@ export function routes(step, seen = []) {   // three sorties over three differen
   const kinds = shuffle(Object.keys(KINDS).filter((k) => step >= (KINDS[k].from || 0))).slice(0, 3), used = new Set(), times = new Set();
   return kinds.map((k) => { const maps = shuffle([...KINDS[k].maps]), m = maps.find((x) => !used.has(x) && !seen.includes(x)) || maps.find((x) => !used.has(x)) || maps[0]; used.add(m); const h = shuffle([...HOURS[m]]), hour = h.find((x) => !times.has(x)) ?? h[0]; times.add(hour); return sortie(k, m, step, hour); });
 }
-export function draw(have, n = 3) {   // three different upgrades that are not maxed out yet
-  const pool = Object.keys(BOONS).filter((k) => (have[k] || 0) < BOONS[k].max), out = [];
-  while (out.length < n && pool.length) { const w = pool.map((k) => (BOONS[k].rare ? .4 : 1)); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]); } return out;
+// Three different upgrades that are not maxed out yet: never all from one family, at most one risky deal, and a little more often from families you have started.
+export function draw(have, n = 3, not = []) {
+  const pool = Object.keys(BOONS).filter((k) => (have[k] || 0) < BOONS[k].max && !not.includes(k)), out = [];
+  while (out.length < n && pool.length) {
+    const w = pool.map((k) => { const x = BOONS[k], c = owned(have, x.of); return (x.rare ? .4 : x.of === 'deal' ? .55 : 1) * (x.of !== 'deal' && c && c < SET ? 1.4 : 1) * (out.some((o) => BOONS[o].of === x.of) ? (x.of === 'deal' || out.length > 1 && BOONS[out[0]].of === BOONS[out[1]].of ? 0 : .35) : 1); });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]);
+  }
+  return out;
 }
 // Everything permanent and everything picked up in this run, turned into plain numbers for the game.
 export function mods(run) {
-  const s = (k) => save.shop[k] || 0, b = (k) => run?.boons[k] || 0;
-  return { hull: (1 + .08 * s('hull')) * (1 + .25 * b('plate')), dmg: (1 + .07 * s('dmg')) * (1 + .25 * b('warhead')), gun: (1 + .1 * s('gun')) * (1 + .4 * b('barrel')), wing: (1 + .12 * s('wing')) * (1 + .4 * b('pack')), pay: (1 + .1 * s('pay')) * (1 + .3 * b('bounty')),
-    twin: b('twin'), load: .75 ** b('loader'), frag: b('frag'), chain: b('chain'), reach: 1 + .35 * b('reach'), lock: 2 ** b('lock'), wide: 1 + .25 * b('lock'), range: 1 + .3 * b('range'), medic: .04 * b('medic'), flares: b('flares'), burner: 1 + .5 * b('burner'), turn: 1 + .15 * b('agile'), sp: 1 + .5 * b('special'), salvo: 2 * b('salvo'), foxes: b('foxes') ? .5 : 1, streak: b('streak'), low: b('low') };
+  const s = (k) => save.shop[k] || 0, b = (k) => run?.boons[k] || 0, set = (f) => +(owned(run?.boons, f) >= SET), all = (1 + .35 * b('glass')) * (1 + .3 * b('lone'));
+  return { hull: (1 + .08 * s('hull')) * (1 + .2 * b('plate')) * (1 - .25 * b('glass')) * (1 + .35 * b('tank')), dmg: (1 + .07 * s('dmg')) * (1 + .25 * b('warhead')) * (1 - .2 * b('hair')) * all, sdmg: (1 + .07 * s('dmg')) * (1 + .25 * set('team')) * all, gun: (1 + .1 * s('gun')) * (1 + .5 * b('barrel')) * (1 + .25 * set('guns')) * all, wing: (1 + .12 * s('wing')) * (1 + .4 * b('pack')) * (1 + .25 * set('team')) * (1 - .6 * b('lone')), pay: (1 + .1 * s('pay')) * (1 + .3 * b('bounty')) * (1 + .8 * b('wanted')),
+    load: .78 ** b('loader') * (1 - .45 * b('hair')), rail: set('miss'), frag: b('frag'), chain: b('chain'), sure: .5 ** b('sure'), opener: 1 + .4 * b('opener'), follow: b('follow'), lock: 1.45 ** b('lock'), wide: 1 + .18 * b('lock'), range: 1 + .25 * b('range'),
+    reach: 1 + .35 * b('reach'), crack: 1 + b('crack'), ripper: 1 + .7 * b('ripper'), heat: b('heat') * .25, streak: b('streak'),
+    turn: (1 + .15 * b('agile')) * (1 + .08 * set('fly')) * (1 - .1 * b('tank')), push: (1 + .3 * b('engine')) * (1 + .2 * set('fly')), top: 1 + .07 * b('engine'), keep: .65 ** b('keep'), gee: b('gee'), low: b('low'), fast: b('fast'),
+    medic: .03 * b('medic'), mend: .009 * b('mend'), stand: b('stand'), react: b('react'), tough: 1 - .15 * set('hull'),
+    flares: .7 ** b('flares'), drops: 1 + set('trick'), screen: 7 * b('screen'), dazzle: b('dazzle'), hide: 1.35 ** b('cloak') * (b('wanted') ? .74 : 1), cold: b('cold'),
+    sp: 1 + .6 * b('special'), sload: .72 ** b('quick'), salvo: b('salvo'), foxes: b('foxes') ? .5 : 1, escort: b('escort'), resup: b('resup') };
 }
 
 // Orders you can give. id, button label.
@@ -233,6 +278,7 @@ function read() {
   const s = Object.assign({ credits: 0, jets: ['f16'], weapons: ['amraam'], jet: 'f16', weapon: 'amraam', stage: 0, best: {}, rank: {}, flown: false, shop: {}, run: null, wars: 0, far: 0, paint: {} }, x);
   if (mode.free) return Object.assign(s, { jets: Object.keys(JETS), weapons: Object.keys(WEAPONS), shop: Object.fromEntries(Object.keys(SHOP).map((k) => [k, shopMax(k)])), stage: MISSIONS.length, flown: true, lands: 1 });
   if (!s.lands) { s.stage = [0, 1, 3, 6, 7, 8, 9][s.stage] ?? s.stage; s.lands = 1; }   // three missions joined the story in 3.4: keep everything that was open
+  if (s.run) { const now = (k) => ({ burner: 'screen', twin: 'follow' })[k] || k, B = {}; for (const [k, n] of Object.entries(s.run.boons || {})) if (BOONS[now(k)]) B[now(k)] = Math.min(BOONS[now(k)].max, n); s.run.boons = B; if (s.run.draft) { s.run.draft = [...new Set(s.run.draft.map(now))].filter((k) => BOONS[k]); if (!s.run.draft.length) s.run.draft = null; } s.run.rolls ??= 2; }   // runs begun before the new upgrades of 4.0
   s.jets = [...new Set(s.jets.map(up))]; s.weapons = [...new Set(s.weapons.map(up))]; s.jet = up(s.jet); s.weapon = up(s.weapon); return s;
 }
 export const save = read();

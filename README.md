@@ -3,7 +3,7 @@
 A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squadron, with three wingmen who follow your orders without a word. It installs as a web app and works offline.
 
 - **Campaign**: nine story missions over farmland, desert, islands, sea ice, canyon plains and three cities, at different times of day and in different weather, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
-- **Long War**: a run of seven random sorties. Pick a route and an upgrade each time. One life, but credits, jets and permanent upgrades stay.
+- **Long War**: a run of seven random sorties. Pick a route and an upgrade each time. 44 upgrades in six families (missiles, guns, flying, hull, decoys, support); three from one family switch on its bonus, risky deals give a lot and take something back, and two times per run you can ask for new cards. One life, but credits, jets and permanent upgrades stay.
 - **Places**: ten maps and ten skies (sunrise, clear day, noon, golden hour, sunset, dusk, moonlight, cold morning, storm, northern lights). Long War mixes them and avoids repeats.
 - **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37, F-35A and F-22A, each best at something and with real weaknesses; eleven special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
 - **Paint shop**: every jet can wear its own colours: fourteen ready-made schemes, eleven camouflage patterns, any colour on five parts, and a matt, satin or metal finish. Free, live on the jet, and kept for each jet.
@@ -17,11 +17,13 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Right thumb**: missile (launch when the yellow brackets around your target turn red), special weapon, target (tap for the next one, hold to look at it), and a throttle: the further up, the more power; down brakes. Guns fire by themselves.
 - **Speed**: hold the throttle to gain or lose speed; let go and the jet carries it, easing back to cruise slowly. Climbs and hard turns cost speed, dives give it back, and too slow is a stall. Power and brakes together in a turn (on a phone, brakes all the way down) pull a High-G turn. **Boost meter** in Settings brings back the older speed control.
 - **Eye button**: switch between the cockpit and the view from behind.
+- **Flares**: one press throws off every missile chasing you, then they need a few seconds to reload. The button lights up when a missile is on its way.
+- **Map**, bottom right: arrows are aircraft and point where they fly, squares are ground targets, darts are missiles.
 - **Squadron button**: attack my target, pick your own targets, cover me, form up on me.
-- **Controller**: left stick steers, R2 and L2 speed up and slow down, B missile, X special, Y target, A guns, D-pad squadron orders, right stick looks around, and clicking it switches to the cockpit. **Change controls** in Settings puts any action on any button, two buttons each, and can swap the sticks.
+- **Controller**: left stick steers, R2 and L2 speed up and slow down, B missile, X special, L1 flares, Y target, A guns, D-pad squadron orders, right stick looks around, and clicking it switches to the cockpit. **Change controls** in Settings puts any action on any button, two buttons each, and can swap the sticks.
 - **Frame rate limit**: 30, 45, 60, 90 or 120 in Settings and in the pause menu. The game plays at the same speed at every rate.
 - Settings has **Expert flight** (roll, pull, stall), and switches for automatic guns and collision help.
-- Keyboard: arrows or WASD, Space guns, E missile, R special, T next target, F look at it, V cockpit, Shift boost, Q brake, 1 to 4 orders, P pause.
+- Keyboard: arrows or WASD, Space guns, E missile, R special, G flares, T next target, F look at it, V cockpit, Shift boost, Q brake, 1 to 4 orders, P pause.
 
 ## Steam Deck
 

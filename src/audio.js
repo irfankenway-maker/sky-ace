@@ -68,6 +68,7 @@ const bank = {
   rocket: (t) => { nz(t, .32, 'bandpass', 900, 3000, .26, 1.1); tone(t, .1, 'sawtooth', 190, 70, .12); },
   drop: (t) => { tone(t, .09, 'square', 130, 60, .22); nz(t, .7, 'bandpass', 900, 300, .16, 1.5); },
   laser: (t) => { for (const [f, v] of [[96, .16], [193, .1], [1480, .035]]) { tone(t, 2.6, 'sawtooth', f, f * 1.12, v); } nz(t, 2.5, 'highpass', 4200, 5200, .1); },
+  flare: (t) => { for (let i = 0; i < 6; i++) { nz(t + i * .09, .2, 'bandpass', 2400, 700, .3, .9); tone(t + i * .09, .07, 'triangle', 240, 90, .2); } nz(t + .1, 1.1, 'highpass', 3600, 6000, .09); },
   tick: (t) => tone(t, .045, 'square', 1150, 1150, .07),
   lock: (t) => { tone(t, .09, 'square', 1650, 1650, .1); tone(t + .1, .16, 'square', 2200, 2200, .1); },
   warn: (t) => { tone(t, .1, 'sawtooth', 880, 880, .12); tone(t + .12, .1, 'sawtooth', 660, 660, .12); },

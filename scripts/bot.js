@@ -8,6 +8,7 @@ window.bot = (skill = 1) => {
   const c = (v) => Math.max(-1, Math.min(1, v)); I.x = c(-yaw * 2.4 + (bot.ex || 0)); I.y = c(pit * 2.6 + (bot.ey || 0)); I.fire = false;
   if (sa.settings.speed === 'throttle') { const v = p.speed, hard = (g.inc && skill > .25 || t && t.ang > .8 && t.dist < 800) && v > 125; boost = boost && v < 240 || v < 135 || hard; brake = hard || brake && v > 115 && !boost; }   // watches its speed, and pulls High-G turns when it matters
   I.boost = boost; I.brake = brake;
+  if (g.inc && g.flareWait <= 0 && g.inc.p.distanceTo(p.pos) < 500 && Math.random() < .03 + .07 * skill) I.flare = true;
   if (g.locked && Math.random() < .02 + .06 * skill) I.missile = true; if (g.marks?.length >= Math.min(2, g.W.n) && Math.random() < .01 + .02 * skill) I.special = true;
   if (t && ['rocket', 'laser'].includes(g.W.kind) && t.ang < .08 && t.dist < 800 && Math.random() < .03 + .05 * skill) I.special = true;
 };
