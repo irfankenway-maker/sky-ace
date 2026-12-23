@@ -272,16 +272,20 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 #flare{width:62px;height:62px;right:calc(var(--sr) + 96px);bottom:calc(var(--sb) + 162px)}#flare>svg:first-child{width:52%;fill:var(--sun)}#flare b{position:absolute;font-size:26px;font-weight:800;line-height:1}#flare.off>svg:first-child{opacity:.22}
 #flare.hot{background:var(--sun);border-color:#fff;animation:arrive .5s ease-out .25s backwards,flash .34s ease-in-out infinite alternate!important}#flare.hot>svg:first-child{fill:var(--ink)}@keyframes flash{to{transform:scale(1.14);box-shadow:0 0 0 7px #ffd08a55}}
 #coach .b{bottom:calc(var(--sb) + 232px)}#coach .f{right:calc(var(--sr) + 214px);bottom:calc(var(--sb) + 130px)}#coach .x{right:calc(var(--sr) + 172px);bottom:calc(var(--sb) + 176px);width:170px;text-align:right}.manual #coach .f{bottom:calc(var(--sb) + 206px)}
-/* with a controller the round buttons become three quiet lines beside the map */
-.pad{--map:158px}.pad #mapBox{width:var(--map);height:var(--map);left:auto;top:auto;right:var(--sr);bottom:var(--sb)}.pad #target,.pad #fire,.pad #thr::after{display:none!important}
-.pad #missile,.pad #special,.pad #flare{display:flex;align-items:center;gap:9px;width:132px;height:34px;right:calc(var(--sr) + var(--map) + 28px);border:0;border-radius:4px;background:#1e16369e;padding:0 10px 0 42px;box-sizing:border-box;margin:0}
-.pad #missile{bottom:calc(var(--sb) + 80px)}.pad #special{bottom:calc(var(--sb) + 40px)}.pad #flare{bottom:var(--sb)}
-.pad #missile>svg,.pad #special>svg:first-child,.pad #flare>svg:first-child{width:22px;flex:none;margin:0}.pad #missile b,.pad #special b,.pad #flare b{position:static;font-size:23px;margin-left:auto;order:3}.pad #missile.ready{background:#d42a3ad9}
-.pad #rails{position:static;flex-direction:column;gap:3px}.pad #rails i{width:20px;height:5px}.pad .ctl .ring{position:static;width:22px;height:22px;flex:none;stroke-width:14;overflow:visible}
-.pad .ctl.ctl::after{left:7px!important;right:auto!important;top:4px!important;min-width:26px;height:26px;line-height:25px;font-size:17px;border-radius:13px;padding:0 5px}
-.pad #thr{width:8px;height:114px;right:calc(var(--sr) + var(--map) + 10px);bottom:var(--sb)}.pad #flare.hot{animation-name:arrive,flashrow!important}@keyframes flashrow{to{background:#fff3e2}}
-.pad #coach .f,.pad #coach .b,.pad #coach .x{right:var(--sr);bottom:calc(var(--sb) + 172px);width:250px}
-@media (max-height:440px){.pad{--map:132px}.pad #coach .f,.pad #coach .b,.pad #coach .x{bottom:calc(var(--sb) + 146px)}}
+/* with a controller: the map in the bottom left corner, and three quiet lines for the weapons in the bottom right one */
+.pad{--map:158px;--rack:202px}.pad #mapBox{width:var(--map);height:var(--map);left:var(--sl);top:auto;bottom:var(--sb)}.pad #target,.pad #fire,.pad #thr::after{display:none!important}
+#play .ctl em{display:none}.pad #play .ctl em{display:block;font-style:normal;font-size:20px;font-weight:700;line-height:1;margin-right:auto}
+.pad #missile,.pad #special,.pad #flare{display:flex;align-items:center;gap:8px;width:var(--rack);height:36px;right:var(--sr);border:0;border-radius:4px;background:#1e16369e;padding:0 12px 0 42px;box-sizing:border-box;margin:0}
+.pad #missile{bottom:calc(var(--sb) + 84px)}.pad #special{bottom:calc(var(--sb) + 42px)}.pad #flare{bottom:var(--sb)}
+.pad #missile>svg,.pad #special>svg:first-child,.pad #flare>svg:first-child{width:22px;flex:none;margin:0}.pad #missile b,.pad #special b,.pad #flare b{position:static;font-size:25px;min-width:26px;text-align:right;order:3}.pad #missile.ready{background:#d42a3ad9}
+.pad #missile.ready::before{border-radius:6px;border-width:3px}.pad #rails{position:static;flex-direction:column;gap:3px}.pad #rails i{width:20px;height:5px}.pad .ctl .ring{position:static;width:20px;height:20px;flex:none;stroke-width:14;overflow:visible}
+.pad .ctl.ctl::after{left:7px!important;right:auto!important;top:5px!important;min-width:26px;height:26px;line-height:25px;font-size:17px;border-radius:13px;padding:0 5px}
+.pad #thr{width:8px;height:120px;right:calc(var(--sr) + var(--rack) + 9px);bottom:var(--sb)}.pad #flare.hot{animation-name:arrive,flashrow!important;color:var(--ink)}@keyframes flashrow{to{background:#fff3e2}}
+.pad #coach .f,.pad #coach .b,.pad #coach .x{right:var(--sr);bottom:calc(var(--sb) + 134px);width:250px}
+/* orders open above the map, and the hints for the left hand above those */
+.pad #dpad{left:calc(var(--sl) + 100px);bottom:calc(var(--sb) + var(--map) + 64px)}.pad #dpad.list{left:var(--sl);bottom:calc(var(--sb) + var(--map) + 10px)}
+.pad #coach .l,.pad #coach .o{left:var(--sl);bottom:calc(var(--sb) + var(--map) + 134px);width:230px}
+@media (max-height:440px){.pad{--map:132px}}
 #say{font-size:23px;top:33.5%!important}#say.kill{font-size:21px}#radio{font-size:17px}#radio b{font-size:14px}
 @media (max-width:790px){body:not(.pad) #mapBox{width:106px;height:106px}}body:not(.pad) #radio{max-width:min(46vw,420px)}
 /* upgrade cards: each family has its own colour and picture */

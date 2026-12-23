@@ -309,7 +309,7 @@ function paintHud() {
   set('hull', Math.round(game.hull / game.hullMax * 100), (v) => { for (const e of hull.children) e.style.transform = `scaleX(${v / 100})`; hull.classList.toggle('low', v < 35); });
   set('msl', game.D.free ? '∞' : game.msl, (v) => { $('mslN').textContent = v; $('missile').classList.toggle('none', !v); });
   game.rails.forEach((r, i) => set('rail' + i, Math.round(r * 20) / 20, (v) => $('rails').children[i].style.setProperty('--k', v)));
-  set('sp', game.D.free ? '∞' : game.sp, (v) => { $('spN').textContent = v; $('special').style.opacity = v ? 1 : .45; }); set('spT', Math.round(game.spT * 50) * 2, (v) => (spRing.style.strokeDashoffset = 100 - v));
+  set('spName', game.W.name, (v) => ($('spName').textContent = v)); set('sp', game.D.free ? '∞' : game.sp, (v) => { $('spN').textContent = v; $('special').style.opacity = v ? 1 : .45; }); set('spT', Math.round(game.spT * 50) * 2, (v) => (spRing.style.strokeDashoffset = 100 - v));
   set('fl', Math.ceil(game.flareWait), (v) => { $('flN').textContent = v || ''; $('flare').classList.toggle('off', v > 0); }); set('flT', Math.round((1 - game.flareWait / game.flareMax) * 50) * 2, (v) => (flRing.style.strokeDashoffset = 100 - v)); set('flHot', game.incoming && game.flareT <= 0, (v) => $('flare').classList.toggle('hot', v));
   set('lock', game.locked && game.rails.some((r) => r >= 1), (v) => $('missile').classList.toggle('ready', v));
   set('boost', Math.round((settings.speed === 'throttle' ? game.boosting - game.braking * 1.6 : game.boost) * 50) / 50, (v) => { $('fuel').style.transform = `scaleY(${Math.min(1, Math.abs(v))})`; $('fuel').classList.toggle('neg', v < 0); });
