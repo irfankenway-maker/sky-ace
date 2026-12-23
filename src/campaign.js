@@ -283,4 +283,6 @@ function read() {
 }
 export const save = read();
 export const persist = () => store?.setItem(mode.free ? KEYS.free : KEYS.pilot, JSON.stringify(save));
+// Starts the save you are in over again: the pilot's, or Free Play's. Settings, controls and paint jobs stay.
+export function resetSave() { const paint = save.paint; store?.removeItem(mode.free ? KEYS.free : KEYS.pilot); for (const k of Object.keys(save)) delete save[k]; Object.assign(save, read(), { paint }); persist(); }
 export function setFree(on) { persist(); mode.free = on; store?.setItem(MODE, on ? 'free' : 'pilot'); for (const k of Object.keys(save)) delete save[k]; Object.assign(save, read()); }

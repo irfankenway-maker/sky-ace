@@ -111,7 +111,12 @@
     <label><span>Expert flight</span><input type="checkbox" id="sExp"></label>
     <label class="rng"><span>Steering</span><input type="range" id="sSens" min=".6" max="1.6" step=".1"></label>
   </div>
-  <div class="acts"><button id="resume" class="big">Keep flying</button><div class="row"><button id="toKeys" class="txt" hidden>Change controls</button><button id="again" class="txt">Restart</button><button id="quit" class="txt">Main menu</button></div></div>
+  <div class="acts"><button id="resume" class="big">Keep flying</button><div class="row"><button id="toKeys" class="txt" hidden>Change controls</button><button id="toWipe" class="txt">Reset progress</button><button id="again" class="txt">Restart</button><button id="quit" class="txt">Main menu</button></div></div>
+</section>
+
+<section id="wipe" class="screen dim2" hidden role="alertdialog" aria-labelledby="wipeT" aria-describedby="wipeP">
+  <div class="ask"><h2 id="wipeT">Start over?</h2><p id="wipeP"></p><ul id="wipeL"></ul><p id="wipeK"></p>
+  <div class="row"><button id="wipeNo" class="big back">Keep my progress</button><button id="wipeYes" class="big">Erase it</button></div></div>
 </section>
 
 <section id="keys" class="screen dim2" hidden aria-labelledby="keysT">

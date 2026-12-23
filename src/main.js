@@ -9,7 +9,7 @@ import { FX } from './fx.js';
 import { Game, dirOf, STD } from './game.js';
 import { Hud } from './hud.js';
 import { Cockpit } from './cockpit.js';
-import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, mods, save, persist, mode, setFree } from './campaign.js';
+import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, mods, save, persist, mode, setFree, resetSave } from './campaign.js';
 import { PATTERNS, SCHEMES, SWATCHES, FINISH, PARTS, factory, clean, same, apply, dry, thumb } from './paint.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
 import { pace, due, RATES, aboutRate } from './pace.js';
@@ -56,7 +56,7 @@ addEventListener('resize', resize); resize();
 if (desktop) new ResizeObserver((e) => { const b = e[0].devicePixelContentBoxSize?.[0]; if (b && Math.abs(b.inlineSize - innerWidth * devicePixelRatio) < 4) { box = [b.inlineSize, b.blockSize]; resize(true); } }).observe($('gl'), { box: 'device-pixel-content-box' });
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['menu', 'map', 'brief', 'hangar', 'paint', 'run', 'draft', 'pause', 'keys', 'end', 'play'], FLYING = ['play', 'pause', 'keys'], halted = () => (state === 'pause' || state === 'keys') && !settingsOnly;   // a flight stands still behind its pause menu
+const SCREENS = ['menu', 'map', 'brief', 'hangar', 'paint', 'run', 'draft', 'pause', 'wipe', 'keys', 'end', 'play'], FLYING = ['play', 'pause', 'keys'], halted = () => (state === 'pause' || state === 'keys') && !settingsOnly;   // a flight stands still behind its pause menu
 let state = 'menu', pick = Math.min(save.stage, MISSIONS.length - 1), backTo = 'menu', settingsOnly = false, ended = false, sayT = 0, coach = 0, war = false, sel = 0;
 let fromPaint = false; const mission = () => (war ? save.run.routes[sel] : MISSIONS[pick]);
 function setState(s) {
@@ -184,7 +184,7 @@ function takeOff() {
   return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); paintView(); hud.size(W, H, box); game.eye.copy(seat.eye(save.jet)); game.start(m, save.jet, save.weapon, war ? save.run : null); seat.warm(save.jet, renderer, game); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); for (const i of [0, 1, 2]) delete memo['rail' + i]; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win || [])); if (!save.flown) startCoach(); }, m);
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
-function openPause() { setState('pause'); paintLevel(); $('toKeys').hidden = !(desktop || pad.seen); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; }
+function openPause() { setState('pause'); paintLevel(); $('toKeys').hidden = !(desktop || pad.seen); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; $('toWipe').hidden = !settingsOnly; }
 $('go').onclick = () => { audio.startAudio(); audio.play('tap'); immerse(); if (mode.free) return openMap(); openBrief(Math.min(save.stage, MISSIONS.length - 1)); };
 $('launch').onclick = $('again').onclick = takeOff;
 $('retry').onclick = () => { if (war || $('retry').dataset.run) { $('retry').dataset.run = ''; war = false; return openRun(); } if ($('retry').dataset.next) openBrief(pick + 1); else takeOff(); };
@@ -193,13 +193,13 @@ $('toMap').onclick = () => { audio.startAudio(); audio.play('tap'); openMap(); }
 $('toHangar').onclick = () => { audio.startAudio(); audio.play('tap'); openHangar('menu'); };
 $('briefHangar').onclick = () => { audio.play('tap'); openHangar('brief'); };
 $('endHangar').onclick = () => { audio.play('tap'); game.menu(save.jet, save.weapon); audio.music('menu'); openHangar('menu'); };
-for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'keys') { hush(); openPause(); } else if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
+for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'keys') { hush(); openPause(); } else if (state === 'wipe') openPause(); else if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
 $('opt').onclick = () => { audio.startAudio(); audio.play('tap'); settingsOnly = true; openPause(); };
 $('resume').onclick = () => { audio.resume(); if (settingsOnly) setState('menu'); else { setState('play'); immerse(); } };
 $('quit').onclick = $('home').onclick = () => { audio.resume(); audio.play('tap'); radio.clear(); goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else if (!halted()) audio.resume(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode: fullscreen)').matches) pause(); });
-addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') state === 'pause' ? $('resume').click() : state === 'keys' ? $('keysDone').click() : pause(); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') state === 'pause' ? $('resume').click() : state === 'keys' ? $('keysDone').click() : state === 'wipe' ? $('wipeNo').click() : pause(); });
 function toggleView() { if (game.result || game.dead) return; settings.cockpit = !settings.cockpit; saveSettings(); $('sCock').checked = settings.cockpit; paintView(); audio.play('tap'); }
 const paintView = () => { $('viewBtn').classList.toggle('on', settings.cockpit); document.body.classList.toggle('seat', settings.cockpit); }; paintView();
 $('viewBtn').onpointerdown = (e) => { e.preventDefault(); toggleView(); };
@@ -328,10 +328,18 @@ function paintOver() { set('cl', FLYING.includes(state) ? Math.round(game.cloud 
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr'), flare: $('flare') });
 
 // ---------------------------------------------------------------- controller
-const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the jet'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
+const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the jet'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], wipe: [['A', 'Select'], ['B', 'Keep my progress']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
 function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, state === 'pause' && settingsOnly && k === 'B' ? 'Done' : t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Sky Ace in Steam.</span>' : ''; }
 initPad({ state: () => state, pause, view: toggleView, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, clearKey, changed: () => { paintLegend(); $('toKeys').hidden = !(desktop || pad.seen); if (coach) paintCoach(); } }); paintKeys();
 addEventListener('deck-update', (e) => { $('fresh').textContent = `Version ${e.detail} is ready. It starts the next time you open Sky Ace.`; $('fresh').hidden = false; });
+// Reset progress: a screen of its own that says what goes and what stays, with the safe answer first.
+$('toWipe').onclick = () => {
+  audio.play('tap'); const s = save, won = Object.keys(s.best).length, up = Object.values(s.shop).reduce((a, n) => a + n, 0), n = (k, one, many) => `${num(k)} ${k === 1 ? one : many}`;
+  $('wipeP').textContent = mode.free ? 'This starts Free Play over. Your normal progress is not touched.' : 'This cannot be undone. You will lose:';
+  $('wipeL').innerHTML = mode.free ? '' : [`${num(s.credits)} credits`, n(s.jets.length - 1, 'bought jet', 'bought jets'), n(s.weapons.length - 1, 'bought weapon', 'bought weapons'), n(won, 'finished mission', 'finished missions'), n(up, 'permanent upgrade', 'permanent upgrades'), s.run ? 'your current Long War' : ''].filter((x) => x && !x.startsWith('0 ')).map((x, i) => `<li style="--n:${i}">${x}</li>`).join('') || '<li>nothing yet, this is a new game</li>';
+  $('wipeK').textContent = 'Settings, controls and paint jobs stay.'; setState('wipe');
+};
+$('wipeYes').onclick = async () => { if (state !== 'wipe') return; audio.play('boom', .5); resetSave(); wearAll(); pick = 0; settingsOnly = false; await goMenu(); $('pitch').textContent = mode.free ? 'Free Play starts over.' : 'Your progress is erased. Welcome to your first day, Comet.'; };
 $('freeBtn').onclick = () => { audio.startAudio(); audio.play('buy'); setFree(!mode.free); wearAll(); pick = Math.min(save.stage, MISSIONS.length - 1); goMenu(); };
 if (desktop) {  $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
 

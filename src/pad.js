@@ -42,7 +42,7 @@ export function initPad(o) {
 // ---- menus: the stick or D-pad moves to the nearest button in that direction
 const seen = (e) => !e.disabled && e.offsetParent !== null, items = () => { const s = $(ui.state()); return s ? [...s.querySelectorAll('button,input')].filter(seen) : []; };
 const keyOf = (e) => e.id || ['i', 'k', 'id', 'tab'].map((k) => e.dataset[k] ?? '').join(':');
-const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#racks div:not(#tabs) .sel', paint: '#pics .sel,#pics button', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', end: '#retry', keys: '#binds button' };
+const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#racks div:not(#tabs) .sel', paint: '#pics .sel,#pics button', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', wipe: '#wipeNo', end: '#retry', keys: '#binds button' };
 function focus(e) { if (!e) return; key = keyOf(e); e.focus({ preventScroll: true }); }
 function focusFirst() { const s = $(ui.state()); if (!s || !pad.on) return; const l = items(), sel = FIRST[ui.state()]; focus((sel || '*').split(',').map((q) => l.find((e) => e.matches(q))).find(Boolean) || l[0]); }
 function current() { const l = items(), a = document.activeElement; if (l.includes(a)) { key = keyOf(a); return a; } const same = l.find((e) => keyOf(e) === key); if (same) { same.focus({ preventScroll: true }); return same; } focusFirst(); return document.activeElement; }
