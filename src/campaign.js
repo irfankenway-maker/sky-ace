@@ -215,22 +215,45 @@ const KINDS = {
     waves: (l) => [{ air: rep('tu95', 2).concat(fighters(1 + (l > 1), l)), tgt: ['tu95'] }, { air: rep('tu95', 2 + (l > 2)).concat(fighters(2, l)), tgt: ['tu95'] }] },
   ace: { name: 'Ace duel', about: 'An Orchard ace and escorts. Pays double.', maps: ['ice', 'desert', 'islands', 'lakes', 'canyon', 'town', 'gulf'], from: 3, pay: 2, say: [[O, 'Be careful. That one\'s got a lot of kills painted on the nose.']],
     waves: (l) => [{ air: fighters(3, l) }, { air: ['su57'].concat(fighters(l > 4 ? 2 : 1, l)), tgt: ['su57'] }] },
+  // sorties with a goal of their own: src/goals.js flies them
+  hold: { name: 'Hold the line', about: 'They keep coming. Last until time runs out.', maps: ['town', 'gulf', 'city', 'farm', 'ice', 'islands', 'desert', 'canyon'], start: 'Stay alive until the clock runs out', pay: .45, say: [[O, 'Enemy fighters in your area. Clear the sky.']],
+    goal: (l) => ({ type: 'hold', time: 72 + l * 3, want: 2 + (l > 4), pool: fighters(8, l) }) },
+  recon: { name: 'Photo run', about: 'Fly low over five sites to photograph them.', maps: ['canyon', 'farm', 'desert', 'lakes', 'ice', 'islands', 'town', 'gulf'], start: 'Fly low through the yellow lights', fail: ['Out of time', 'Line up the next light before you reach this one, and fly past the guns.'],
+    goal: (l) => ({ type: 'recon', time: 120, need: 5, guards: l > 3 ? ['flak', 'sam', 'flak', 'flak'] : ['flak', 'sam', 'flak'], want: 1 + (l > 1), pool: fighters(6, l) }) },
+  trucks: { name: 'Fuel run', about: 'Burn the fuel trucks before they get away.', maps: ['farm', 'desert', 'lakes', 'ice', 'gulf'], start: 'Stop every fuel truck', fail: ['They crossed the border', 'Hit the first truck in the line to win some time.'], say: [[O, 'Armour on the ground. Break the column!']],
+    goal: (l) => ({ type: 'convoy', time: 60, columns: 2, trucks: ['truck', 'truck', 'aaa', 'truck'].concat(l > 2 ? ['truck', 'aaa'] : ['truck']), want: 1 + (l > 2), pool: fighters(6, l) }) },
+  escort: { name: 'Guard the transport', about: 'Keep the fighters off a cargo plane.', maps: ['town', 'farm', 'lakes', 'ice', 'islands', 'gulf', 'desert'], from: 1, start: 'Protect the transport', pay: .5, fail: ['The transport is down', 'Hit any fighter that chases the transport, and it will turn on you instead.'], say: [[O, 'Enemy fighters in your area. Clear the sky.']],
+    goal: (l) => ({ type: 'escort', time: 90, need: 5, hp: 240, want: 2, pool: fighters(8, l) }) },
+  intercept: { name: 'Missile attack', about: 'Shoot down cruise missiles before they hit.', maps: ['town', 'city', 'gulf', 'farm', 'islands'], from: 1, start: 'Stop the cruise missiles', pay: .7, fail: ['The town was hit', 'Fly out to meet each group, and use your guns when the missiles are close together.'],
+    goal: (l) => ({ type: 'intercept', time: 150, salvos: l > 3 ? [4, 5, 5, 6] : l > 1 ? [4, 4, 5, 5] : [3, 4, 4], spare: 2, want: 1 + (l > 1), pool: fighters(6, l) }) },
+  raid: { name: 'Airfield raid', about: 'Hit the fighters before they take off.', maps: ['farm', 'desert', 'ice', 'lakes', 'gulf', 'islands'], from: 1, start: 'Hit them before they take off', say: [[O, 'Missile sites are active! Take out the launchers!']],
+    goal: (l) => ({ type: 'raid', scramble: 38 - l * 2, pool: fighters(6, l) }), waves: (l) => [{ sites: rep('parked', 5).concat(['flak']), air: fighters(1 + (l > 2), l), tgt: ['parked'] }, { sites: rep('parked', 4 + (l > 2)).concat(['sam'], l > 3 ? ['flak'] : []), tgt: ['parked'] }] },
+  chase: { name: 'Radar plane', about: 'Chase down a big radar plane in time.', maps: ['ice', 'lakes', 'farm', 'desert', 'gulf', 'islands', 'town'], from: 2, time: 105, start: 'Chase down the radar plane', fail: ['It got away', 'Fly at full speed, and save your missiles for the big plane.'],
+    waves: (l) => [{ air: ['a50'].concat(fighters(2 + (l > 2), l)), tgt: ['a50'] }] },
 };
+// About one route in three has a twist, and pays for it with a better reward.
+export const TWISTS = {
+  alone: { text: 'No wingmen' }, vets: { text: 'Veteran pilots' }, light: { text: 'Half missiles', not: ['armour', 'convoy'] }, sams: { text: 'More SAM sites', not: ['recon', 'defences', 'raid'] },
+  hurry: { text: 'Less time', not: ['hold', 'escort', 'trucks', 'intercept', 'raid'] }, hunted: { text: 'Hunted by an ace', from: 2, not: ['ace', 'escort', 'hold'] },
+};
+export const PRIZES = { rare: '+ rare card', two: '+ 2 upgrades', fix: '+ full repair', rolls: '+ 2 swaps', cash: '+ 2x credits' };
 function rep(t, n) { return Array(n).fill(t); }
 function fighters(n, l) { return Array.from({ length: n }, () => { const r = Math.random() * 3 + l; return r > 5.6 ? 'su27' : r > 2.8 ? 'mig29' : 'mig21'; }); }
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export function sortie(kind, map, step, hour) {
-  const K = KINDS[kind]; hour ??= HOURS[map][(Math.random() * HOURS[map].length) | 0]; return { id: 'run', title: K.name, place: `${PLACE[map]}, ${TIMES[hour]}`, map, palette: hour, time: 230 + step * 8, brief: K.about, pay: K.pay || 1, level: step, open: K.say, waves: K.waves(step), win: K.win };
+export function sortie(kind, map, step, hour, twist, prize) {
+  const K = KINDS[kind], goal = K.goal?.(step); hour ??= HOURS[map][(Math.random() * HOURS[map].length) | 0]; const m = { id: 'run', kind, title: K.name, place: `${PLACE[map]}, ${TIMES[hour]}`, map, palette: hour, time: goal?.time || K.time || 230 + step * 8, brief: K.about, pay: (K.pay || 1) * (prize === 'cash' ? 2 : 1), level: step, open: K.say || [], waves: K.waves?.(step) || [], win: K.win, goal, start: K.start, fail: K.fail };
+  if (twist) { m.twist = { id: twist, text: TWISTS[twist].text }; m.prize = prize; if (twist === 'vets') m.level += 2.5; if (twist === 'hurry') m.time = Math.round(m.time * .75); } return m;
 }
+export const kinds = () => Object.keys(KINDS);
 export const finale = (step) => ({ ...MISSIONS.at(-1), id: 'run', place: 'Meridian City, dusk', level: step, pay: 3, brief: 'The Orchard mothership. Win this and you win the war.' });
-export function routes(step, seen = []) {   // three sorties over three different places at different times, away from the last few places flown
+export function routes(step, seen = [], done = []) {   // three different sorties over three different places at different times, away from the last few kinds and places flown
   if (step >= RUN_LEN - 1) return [finale(step)];
-  const kinds = shuffle(Object.keys(KINDS).filter((k) => step >= (KINDS[k].from || 0))).slice(0, 3), used = new Set(), times = new Set();
-  return kinds.map((k) => { const maps = shuffle([...KINDS[k].maps]), m = maps.find((x) => !used.has(x) && !seen.includes(x)) || maps.find((x) => !used.has(x)) || maps[0]; used.add(m); const h = shuffle([...HOURS[m]]), hour = h.find((x) => !times.has(x)) ?? h[0]; times.add(hour); return sortie(k, m, step, hour); });
+  const pool = shuffle(Object.keys(KINDS).filter((k) => step >= (KINDS[k].from || 0))), kinds = [...pool.filter((k) => !done.includes(k)), ...pool.filter((k) => done.includes(k))].slice(0, 3), prizes = shuffle(Object.keys(PRIZES)), twists = shuffle(Object.keys(TWISTS)), used = new Set(), times = new Set();
+  return kinds.map((k) => { const maps = shuffle([...KINDS[k].maps]), m = maps.find((x) => !used.has(x) && !seen.includes(x)) || maps.find((x) => !used.has(x)) || maps[0]; used.add(m); const h = shuffle([...HOURS[m]]), hour = h.find((x) => !times.has(x)) ?? h[0]; times.add(hour); const tw = step && Math.random() < .36 ? twists.findIndex((x) => !TWISTS[x].not?.includes(k) && step >= (TWISTS[x].from || 0)) : -1; return tw < 0 ? sortie(k, m, step, hour) : sortie(k, m, step, hour, twists.splice(tw, 1)[0], prizes.pop()); });
 }
 // Three different upgrades that are not maxed out yet: never all from one family, at most one risky deal, and a little more often from families you have started.
-export function draw(have, n = 3, not = []) {
-  const pool = Object.keys(BOONS).filter((k) => (have[k] || 0) < BOONS[k].max && !not.includes(k)), out = [];
+export function draw(have, n = 3, not = [], rare = false) {
+  const pool = Object.keys(BOONS).filter((k) => (have[k] || 0) < BOONS[k].max && !not.includes(k)), out = []; if (rare) { const l = pool.filter((k) => BOONS[k].rare), k = l[(Math.random() * l.length) | 0]; if (k) out.push(pool.splice(pool.indexOf(k), 1)[0]); }
   while (out.length < n && pool.length) {
     const w = pool.map((k) => { const x = BOONS[k], c = owned(have, x.of); return (x.rare ? .4 : x.of === 'deal' ? .55 : 1) * (x.of !== 'deal' && c && c < SET ? 1.4 : 1) * (out.some((o) => BOONS[o].of === x.of) ? (x.of === 'deal' || out.length > 1 && BOONS[out[0]].of === BOONS[out[1]].of ? 0 : .35) : 1); });
     let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]);

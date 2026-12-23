@@ -3,7 +3,7 @@
 A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squadron, with three wingmen who follow your orders without a word. It installs as a web app and works offline.
 
 - **Campaign**: nine story missions over farmland, desert, islands, sea ice, canyon plains and three cities, at different times of day and in different weather, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
-- **Long War**: a run of seven random sorties. Pick a route and an upgrade each time. 44 upgrades in six families (missiles, guns, flying, hull, decoys, support); three from one family switch on its bonus, risky deals give a lot and take something back, and two times per run you can ask for new cards. One life, but credits, jets and permanent upgrades stay.
+- **Long War**: a run of seven random sorties of thirteen kinds: dogfights, tank columns, ship hunts, bomber raids and ace duels, but also guarding a transport, photographing sites, holding the line, stopping cruise missiles, raiding an airfield, burning a fuel convoy and chasing a radar plane. Some routes have a twist (no wingmen, an ace on your tail) and a better reward. Pick a route and an upgrade each time. 44 upgrades in six families (missiles, guns, flying, hull, decoys, support); three from one family switch on its bonus, risky deals give a lot and take something back, and two times per run you can ask for new cards. One life, but credits, jets and permanent upgrades stay.
 - **Places**: ten maps and ten skies (sunrise, clear day, noon, golden hour, sunset, dusk, moonlight, cold morning, storm, northern lights). Long War mixes them and avoids repeats.
 - **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37, F-35A and F-22A, each best at something and with real weaknesses; eleven special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
 - **Paint shop**: every jet can wear its own colours: fourteen ready-made schemes, eleven camouflage patterns, any colour on five parts, and a matt, satin or metal finish. Free, live on the jet, and kept for each jet.
@@ -39,12 +39,13 @@ npm install
 npm run dev
 ```
 
-`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target. `node scripts/paint.mjs` tries the paint shop and Free Play, `node scripts/controls.mjs` the controller layout and the throttle, `node scripts/speed.mjs` how the jet gains and loses speed, and `node scripts/target.mjs` takes pictures of the target markers.
+`npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/goals.mjs` checks every kind of Long War sortie, `node scripts/missions.mjs` measures how often the autopilot wins each, `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target. `node scripts/paint.mjs` tries the paint shop and Free Play, `node scripts/controls.mjs` the controller layout and the throttle, `node scripts/speed.mjs` how the jet gains and loses speed, and `node scripts/target.mjs` takes pictures of the target markers.
 
 Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are recorded with Eleven v4, following the acting notes in `tools/direction.txt`. After changing a radio line, record it as `KEY.mp3` and run `node tools/lines.mjs | python tools/voices.py RECORDINGS_DIR` with the recordings of every line.
 
 | File | What it does |
 |---|---|
+| `src/goals.js` | Long War sorties with a goal of their own: transport, photos, cruise missiles, convoy, airfield |
 | `src/campaign.js` | Story, missions, Long War, upgrades, radio lines, jets, weapons, difficulty, prices, saved progress |
 | `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
 | `src/world.js`, `src/places.js` | The land of the ten maps; what stands and moves on it (towns, roads, traffic, trees, weather) |

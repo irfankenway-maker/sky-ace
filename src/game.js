@@ -4,6 +4,7 @@ import { ARENA, heightAt, normalAt, cloudiness } from './world.js';
 import { makeJet, makeDrone, makeMissile, makeLeviathan, bombGeo, LEV } from './models.js';
 import { JETS, WEAPONS, LEVELS, MISSIONS, CALLS, ORDERS, mods, mode } from './campaign.js';
 import { play } from './audio.js';
+import { GOALS } from './goals.js';
 import { input, buzz, settings } from './input.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -31,6 +32,11 @@ const TYPES = {
   sam:   { hp: 80,  r: 22, site: true, score: 400, name: 'SAM', cy: 9, gap: 270, msl: 24 },
   radar: { hp: 150, r: 26, site: true, score: 500, name: 'Radar', cy: 17, gap: 270 },
   ship:  { hp: 330, r: 40, site: true, sea: true, score: 800, name: 'Frigate', cy: 14, gap: 380, gun: [310, 3, 4], msl: 30 },
+  cruise: { hp: 30,  r: 18, v: 124,  score: 200, trail: '#ff6a4a', name: 'Cruise missile', path: true },
+  a50:   { hp: 1100, r: 38, v: 138, turn: .34, score: 3000, trail: '#ffc27a', name: 'Radar plane', big: true, flee: true },
+  truck: { hp: 75,  r: 17, site: true, score: 220, name: 'Fuel truck', cy: 5, gap: 55 },
+  aaa:   { hp: 60,  r: 17, site: true, score: 220, name: 'Gun truck', cy: 6, gap: 55, gun: [290, 3, 4] },
+  parked: { hp: 45, r: 20, site: true, score: 300, name: 'Parked fighter', cy: 5, gap: 75, near: true },
   engine:   { hp: 280, r: 30, part: true, must: true, score: 1000, name: 'Engine' },
   turret:   { hp: 90,  r: 16, part: true, score: 250, name: 'Turret', gun: [290, 3, 3] },
   core:     { hp: 620, r: 30, part: true, must: true, score: 5000, name: 'Core' },
@@ -38,13 +44,14 @@ const TYPES = {
 const SIT = .035;   // how high the pilot sits above the drawn eye point: the view is mostly glass, with the top of the panel at the bottom
 const SLOTS = [[-38, -14], [38, -14], [-74, -34]];
 
+const ground = (x, z) => Math.max(0, heightAt(x, z));
 export class Game {
   constructor(scene, fx, cam) {
     Object.assign(this, { scene, fx, cam });
     this.jets = {}; this.pool = {};
     this.missiles = [...Array(10).fill('me'), ...Array(6).fill('ally'), ...Array(5).fill('foe')].map((who) => { const m = makeMissile(who === 'foe' ? '#ff4a5e' : who === 'me' ? '#5ff0d8' : '#7db4ff'); scene.add(m); return { m, on: false, who, foe: who === 'foe', p: V(), v: V() }; });
     this.p = { pos: V(), q: Q(), yaw: 0, pitch: 0, roll: 0, vel: V(), fwd: V(), up: V(), bank: 0, sx: 0, sy: 0, speed: 150 };
-    this.allies = [['Rook', 'f18'], ['Juno', 'f16'], ['Brick', 'f14']].map(([name, jet], i) => { const obj = makeJet(jet, name.toLowerCase()); obj.visible = false; scene.add(obj); return { obj, pos: V(), vel: V(), yaw: 0, pitch: 0, roll: 0, i, gun: 0, burst: 0, msl: 4 + i * 2, name }; });
+    this.crew = this.allies = [['Rook', 'f18'], ['Juno', 'f16'], ['Brick', 'f14']].map(([name, jet], i) => { const obj = makeJet(jet, name.toLowerCase()); obj.visible = false; scene.add(obj); return { obj, pos: V(), vel: V(), yaw: 0, pitch: 0, roll: 0, i, gun: 0, burst: 0, msl: 4 + i * 2, name }; });
     this.lev = makeLeviathan(); this.lev.visible = false; scene.add(this.lev); this.beam = makeBeam(); scene.add(this.beam); this.head = V(); this.eye = V(); this.rain = [];
     this.drones = []; this.wrecks = []; this.bullets = []; this.cq = Q(); this.camPos = V(); this.ribs = []; this.mode = 'menu'; this.t = 0; this.shake = 0; this.onEvent = () => {}; this.said = {};
   }
@@ -54,7 +61,7 @@ export class Game {
   clearAll() {
     for (const d of this.drones) this.retire(d); for (const d of this.wrecks) this.bin(d);
     this.drones.length = this.wrecks.length = this.bullets.length = 0; for (const m of this.missiles) { m.on = false; m.m.visible = false; }
-    this.fx.clear(); this.rain.length = 0; this.salvo = null; this.beamT = 0; this.beam.visible = false; this.boss = null; this.lev.visible = false; for (const f of this.allies) f.obj.visible = false;
+    this.fx.clear(); this.rain.length = 0; this.salvo = null; this.beamT = 0; this.beam.visible = false; this.boss = null; this.lev.visible = false; for (const f of this.crew) f.obj.visible = false; this.endGoal(); this.point = null;
   }
   base(run) { this.grab = 0; this.veer = 0; this.help = 0;
     this.run = run || null; const M = this.M = mods(this.run), D = this.D = mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal; M.wing *= D.wing; this.foes = 0; this.foeGap = 0;
@@ -66,12 +73,12 @@ export class Game {
   place(x, y, z, yaw) { const p = this.p; p.pos.set(x, y, z); p.q.setFromAxisAngle(Y, yaw); this.derive(); p.vel.copy(p.fwd).multiplyScalar(p.speed); this.cq.copy(p.q); this.placeCam(1, true); }
 
   start(mission, jet, weapon, run) {
-    this.mission = mission; this.W = WEAPONS[weapon]; this.setJet(jet); this.base(run); this.level = mission.level ?? (this.D.extra ? MISSIONS.indexOf(mission) * .25 : 0); if (run) this.hull = Math.min(this.hullMax, Math.max(1, run.hull * this.hullMax)); this.time = this.timeMax = Math.round(mission.time * this.D.time); this.mode = 'play';
+    this.mission = mission; this.W = WEAPONS[weapon]; this.setJet(jet); this.base(run); this.level = mission.level ?? (this.D.extra ? MISSIONS.indexOf(mission) * .25 : 0); if (run) this.hull = Math.min(this.hullMax, Math.max(1, run.hull * this.hullMax)); this.time = this.timeMax = Math.round(mission.time * this.D.time); this.mode = 'play'; const TW = mission.twist?.id; this.hunted = 35; this.allies = TW === 'alone' ? [] : this.crew; if (TW === 'light') { this.msl = Math.ceil(this.msl * .45); this.sp = this.spMax = Math.ceil(this.sp * .5); }
     const w = this.world; let x = 0, z = 1700, yaw = 0, y = 0;
     if (w.canyonMap) {   // begin low, in a canyon that runs towards the light
       let best = w.nodes[0], bs = 1e9;
       for (const nd of w.nodes) { const [dx, dz] = w.canyonDir(nd.x, nd.z), s = (1 - Math.abs(dz)) * 1500 + Math.abs(nd.x) + Math.abs(nd.z - 1250) + openRun(nd, dx, dz) * 900 + (w.arches.some((A) => Math.hypot(A.x - nd.x, A.z - nd.z) < 620) ? 1500 : 0); if (s < bs) { bs = s; best = nd; } }
-      const [dx, dz] = w.canyonDir(best.x, best.z), k = dz < 0 ? 1 : -1; x = best.x; z = best.z; y = mission.waves[0].sites ? 360 : 185; yaw = Math.atan2(-dx * k, -dz * k);
+      const [dx, dz] = w.canyonDir(best.x, best.z), k = dz < 0 ? 1 : -1; x = best.x; z = best.z; y = mission.goal || mission.waves[0].sites ? 360 : 185; yaw = Math.atan2(-dx * k, -dz * k);
     } else {   // the line towards the light with the lowest ground, high enough to clear it
       let bs = 1e9; for (let X = -700; X <= 700; X += 100) { let top = 0; for (let s = 0; s <= 1500; s += 50) for (const o of [-70, 0, 70]) top = Math.max(top, heightAt(X + o, z - s) - s * .06); const sc = top + Math.abs(X) * .12; if (sc < bs) { bs = sc; x = X; y = top + 110; } } y = clamp(y, 260, 900);
     }
@@ -81,7 +88,8 @@ export class Game {
     // in a canyon, prefer sites a jet can actually see and dive at along the river
     if (w.canyonMap) for (const s of w.sites) if (s.shut === undefined) { const [dx, dz] = w.canyonDir(s.x, s.z); let best = 1e9; for (const k of [1, -1]) for (const turn of [-.25, 0, .25]) { const X = (dx - dz * turn) * k, Z = (dz + dx * turn) * k; let bad = 0; for (let D = 80; D <= 720; D += 80) bad = Math.max(bad, heightAt(s.x + X * D, s.z + Z * D) - (s.h + 20 + D * .42)); best = Math.min(best, bad); } s.shut = Math.max(0, best); }
     for (const f of this.allies) { f.obj.visible = true; f.yaw = yaw; f.pitch = f.roll = 0; f.pos.copy(this.slot(f, a)); f.pos.y = Math.max(f.pos.y, heightAt(f.pos.x, f.pos.z) + 40); }
-    this.onEvent('radio', mission.open);
+    if (mission.goal) this.startGoal(mission.goal); if (TW === 'sams') for (let i = 0; i < 3; i++) { const an = yaw + (i - 1) * .7, R = 1000 + i * 250; this.guard('sam', x - Math.sin(an) * R, z - Math.cos(an) * R); }
+    this.onEvent('radio', mission.open); if (mission.start) this.onEvent('wave', mission.start);
   }
   menu(jet, weapon) { this.W = WEAPONS[weapon]; this.setJet(jet); this.base(); this.mode = 'menu'; this.show = 0; const w = this.world; this.place(0, Math.max(heightAt(0, 1300) + 160, w.canyonMap ? 470 : 380), 1300, Math.PI / 2); this.p.speed = 95; }
   isMust(type, wv) { const T = TYPES[type]; return wv.tgt ? wv.tgt.includes(type) : wv.boss ? !!T.must : !!T.site || !!T.must || !wv.sites?.length; }
@@ -90,9 +98,9 @@ export class Game {
   spawnWave(wv) {
     const p = this.p; let i = 0; this.column = null;
     for (const type of wv.sites || []) {
-      const sea = TYPES[type].sea, pool = sea ? this.seaPool : this.sitePool; let best = null, bs = 1e9; const want = 700 + (i >> 1) * 300, near = type === 'tank' && this.column;
+      const sea = TYPES[type].sea, pool = sea ? this.seaPool : this.sitePool; let best = null, bs = 1e9; const want = 700 + (i >> 1) * 300, near = (type === 'tank' || TYPES[type].near) && this.column;
       for (const s of pool) { const dx = s.x - p.pos.x, dz = s.z - p.pos.z, D = Math.hypot(dx, dz); if (Math.hypot(s.x, s.z) > ARENA - 350) continue; const front = 1 - (dx * p.fwd.x + dz * p.fwd.z) / (D || 1); const s2 = near ? Math.hypot(s.x - near.x, s.z - near.z) + (s.shut || 0) * 3 : Math.abs(D - want) + front * 330 + (D < 420 ? 2000 : 0) + Math.random() * 130 + (s.shut || 0) * 14; if (s2 < bs) { bs = s2; best = s; } }
-      if (!best) best = pool[0] || this.world.sites[0]; if (type === 'tank') this.column = best; const keep = (s) => Math.hypot(s.x - best.x, s.z - best.z) > TYPES[type].gap; if (sea) this.seaPool = pool.filter(keep); else this.sitePool = pool.filter(keep);
+      if (!best) best = pool[0] || this.world.sites[0]; if (type === 'tank' || TYPES[type].near) this.column = best; const keep = (s) => Math.hypot(s.x - best.x, s.z - best.z) > TYPES[type].gap; if (sea) this.seaPool = pool.filter(keep); else this.sitePool = pool.filter(keep);
       this.add(type, wv, (d) => { d.pos.set(best.x, best.h + d.T.cy, best.z); d.base = best.h; d.obj.position.set(best.x, best.h, best.z); d.obj.rotation.set(0, Math.random() * 6, 0); }); i++;
     }
     if (wv.boss) {
@@ -100,8 +108,8 @@ export class Game {
       for (const o of LEV.engines) this.add('engine', wv, (d) => (d.off = o)); for (const o of LEV.turrets) this.add('turret', wv, (d) => { d.off = o; d.flip = o[1] < 0; }); this.moveBoss(0);
     }
     // harder flights bring escorts: not mission targets, but they come for you
-    i = 0; const grunt = this.D.extra > 1 && this.wave > 0 ? 'mig29' : 'mig21', extra = wv.boss || this.wave < 0 ? [] : Array(this.D.extra).fill(grunt), own = (wv.air || []).length; for (const type of [...(wv.air || []), ...extra]) {
-      const ang = p.yaw + (i % 2 ? 1 : -1) * (.12 + .16 * (i >> 1)) + (Math.random() - .5) * .1, R = 700 + i * 90;
+    i = 0; const grunt = this.D.extra > 1 && this.wave > 0 ? 'mig29' : 'mig21', extra = wv.boss || wv.plain || this.wave < 0 ? [] : Array(this.D.extra).fill(grunt), own = (wv.air || []).length; for (const type of [...(wv.air || []), ...extra]) {
+      const ang = p.yaw + (i % 2 ? 1 : -1) * (.12 + .16 * (i >> 1)) + (Math.random() - .5) * .1, R = (TYPES[type].flee ? 1500 : 700) + i * 90;
       this.add(type, wv, (d) => { d.pos.set(p.pos.x - Math.sin(ang) * R, 0, p.pos.z - Math.cos(ang) * R); const l = Math.hypot(d.pos.x, d.pos.z); if (l > ARENA * .9) { d.pos.x *= ARENA * .9 / l; d.pos.z *= ARENA * .9 / l; } d.pos.y = Math.max(heightAt(d.pos.x, d.pos.z) + 90, d.T.big ? 400 : 240, type === 'su57' ? 620 : 0); d.yaw = p.yaw + (Math.random() - .5); d.wp.copy(d.pos); if (i >= own) d.must = false; }); i++;
     }
   }
@@ -119,7 +127,7 @@ export class Game {
     if (this.mode === 'menu') return this.menuFly(dt);
     if (this.slowT > 0) { this.slowT -= dt; this.slow = this.slowT > 0 ? .3 : 1; }
     const real = dt; if (this.freeze > 0) { this.freeze -= dt; dt = 0; } else dt *= this.slow;   // a beat of stillness on each kill
-    if (dt > 0) { if (!this.dead) (settings.expert ? this.fly : this.flyStd).call(this, dt); this.weapons(dt); this.moveBoss(dt); this.ai(dt); this.wing(dt); this.moveShots(dt); this.moveWrecks(dt); }
+    if (dt > 0) { if (!this.dead) (settings.expert ? this.fly : this.flyStd).call(this, dt); this.weapons(dt); this.moveBoss(dt); this.stepGoal(dt); this.ai(dt); this.wing(dt); this.moveShots(dt); this.moveWrecks(dt); }
     this.rules(dt, real); this.shake = Math.max(0, this.shake - real * 1.6); this.flash = Math.max(0, this.flash - real * 2.2); this.placeCam(real);
   }
   menuFly(dt) {
@@ -285,6 +293,7 @@ export class Game {
       if (o.R && !dead && (o.sm -= dt) <= 0) { o.sm = .03; this.fx.smoke(o.p, 2.2, .8, 2); }
       if (!dead && o.p.y < Math.max(0, heightAt(o.p.x, o.p.z))) { dead = true; if (o.R) this.blast(o.p.clone(), o.R, o.dmg * .7); else if (!o.foe) this.fx.p(o.p.x, o.p.y + 2, o.p.z, 0, 20, 0, .5, 4, 15, this.world.wet ? [.85, .92, .96] : [.72, .45, .33], .6); }
       if (!dead && o.foe && live && segDist(b, o.p, p.pos) < 6 * this.J.size) { dead = true; this.hurt(o.dmg); this.fx.spark(o.p, 5); }
+      if (!dead && o.foe && this.friend?.hp > 0 && segDist(b, o.p, this.friend.pos) < 24) { dead = true; this.hitFriend(o.dmg); this.fx.spark(o.p, 4); }
       if (dead) { B[i] = B[B.length - 1]; B.pop(); }
     }
     this.incoming = false; this.inc = null; this.foes = 0; let near = 1e9;
@@ -299,10 +308,10 @@ export class Game {
         // enemy missiles are beaten by a hard turn, or by hiding in cloud
         if (m.foe && m.t > .8) { if (ang > 1.2 || this.cloud > .55) { m.lost = true; this.shook(this.cloud > .55 ? 'Lost you in the cloud' : 'Missile dodged'); } }
         if (m.foe && !m.lost && this.decoyT > 0 && m.t > .2 && L < 650) { m.lost = true; m.bait = (this.lights.at(-1)?.p || p.pos).clone(); this.shook('Missile fooled'); }
-        if (m.foe && !m.lost && m.t > .9 && !m.spoof) { m.spoof = true; if (Math.random() < (this.order === 'cover' ? .6 : this.M.escort ? .3 : 0) + (this.order === 'cover' && this.M.escort ? .2 : 0)) { m.lost = true; this.flare(this.allies[0].pos); this.onEvent('note', 'Your squadron drew the missile away');  } }
+        if (m.foe && !m.lost && m.t > .9 && !m.spoof) { m.spoof = true; if (Math.random() < this.allies.length && (this.order === 'cover' ? .6 : this.M.escort ? .3 : 0) + (this.order === 'cover' && this.M.escort ? .2 : 0)) { m.lost = true; this.flare(this.allies[0].pos); this.onEvent('note', 'Your squadron drew the missile away');  } }
         if (m.foe && !m.lost) { this.incoming = true; this.foes++; if (L < near) { near = L; this.inc = m; } }
         // enemy pilots fight back: flares and a hard break. Close shots, and shots from behind, are much harder to shake
-        if (m.who === 'me' && !m.tried && L < 260 && !tgt.T.site && !tgt.T.part) { m.tried = true; let k = this.D.evade * (tgt.T.ace ? 1.7 : tgt.T.big ? .5 : tgt.type === 'mig21' ? .55 : 1) * (1 - (W.sure || 0)) * this.M.sure; if (m.from < 430) k *= .4; if (dirOf(tgt.yaw, tgt.pitch, a).dot(n) > .7) k *= .6; if (this.t > (tgt.flr || 0) && Math.random() < k) { tgt.flr = this.t + 7; tgt.brk = 1.5; m.lost = true; this.flare(tgt.pos); this.onEvent('note', 'Flares! It shook the missile off'); continue; } }
+        if (m.who === 'me' && !m.tried && L < 260 && !tgt.T.site && !tgt.T.part && !tgt.T.path) { m.tried = true; let k = this.D.evade * (tgt.T.ace ? 1.7 : tgt.T.big ? .5 : tgt.type === 'mig21' ? .55 : 1) * (1 - (W.sure || 0)) * this.M.sure; if (m.from < 430) k *= .4; if (dirOf(tgt.yaw, tgt.pitch, a).dot(n) > .7) k *= .6; if (this.t > (tgt.flr || 0) && Math.random() < k) { tgt.flr = this.t + 7; tgt.brk = 1.5; m.lost = true; this.flare(tgt.pos); this.onEvent('note', 'Flares! It shook the missile off'); continue; } }
         if (L < (m.foe ? 11 : m.tg.T.r + 8)) { this.kill(m); this.fx.boom(m.p, bomb && !W.spread ? 2.4 : .5); if (m.foe) { this.hurt(20); play('boom', .6); } else this.strike(tgt, m); if (bomb) { this.shake = Math.max(this.shake, .5 * clamp(1.3 - L2(m.p, p.pos) / 900, .1, 1)); play('boom', 1); } continue; }
         if (W.spread && L < 150) { this.kill(m); this.fx.boom(m.p, .3); play('drop'); const g = tgt.pos, hot = W.dmg * this.M.sdmg * this.hot(); for (let i = 0; i < W.spread + this.M.salvo * 2; i++) { const an = i * 2.4, r = i ? 22 + i * 9 : 0, X = g.x + Math.cos(an) * r, Z = g.z + Math.sin(an) * r; this.rain.push({ p: V().set(X, tgt.T.part ? g.y : Math.max(0, heightAt(X, Z)) + 5, Z), t: .3 + i * .055, dmg: hot }); } continue; }
       } else { m.v.setLength(sp); if (m.bait) { m.bait.y -= 14 * dt; c.subVectors(m.bait, m.p); if (c.length() < 16) { this.kill(m); this.fx.boom(m.p, .6); play('boom', .4); continue; } m.v.normalize().lerp(c.normalize(), Math.min(1, dt * 5)).setLength(sp); } }   // a fooled missile chases the flare
@@ -328,7 +337,8 @@ export class Game {
   }
   kill(m) { m.on = false; m.m.visible = false; }
   damage(d, dmg, ally) {
-    if (d.gone) return; d.hp -= dmg; d.hurt = 1; if (d.hp > 0) return; d.gone = true; const T = d.T;
+    if (d.gone) return; d.hp -= dmg; d.hurt = 1; if (!ally) d.prey = false;   // hit one and it turns on you instead
+    if (d.hp > 0) return; d.gone = true; const T = d.T;
     if (ally) { this.score += T.score >> 1; if (!T.part) this.call('wing'); } else { if (this.M.medic) this.patch(this.M.medic); this.mine = (this.mine || 0) + 1; if (this.M.follow) { const i = this.rails.findIndex((r) => r < 1); if (i >= 0 && this.msl > this.rails.filter((x) => x >= 1).length) this.rails[i] = 1; } if (this.M.resup && this.mine % 4 === 0 && this.sp < this.spMax) this.sp++; this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 8; const pts = T.score * Math.min(this.combo, 5); this.score += pts; this.onEvent('kill', { name: T.name, pts, combo: this.combo, ground: T.site }); this.call(this.combo >= 3 ? 'streak' : 'kill'); buzz(45); this.freeze = .05; }
     this.kills++; if (d.must) this.need++; this.drones.splice(this.drones.indexOf(d), 1);
     const k = d.type === 'core' ? 3 : d.type === 'engine' ? 2 : T.big || T.site ? 1.6 : 1.1; this.fx.boom(d.pos, k); const near = clamp(1.2 - d.pos.distanceTo(this.p.pos) / 1200, .3, 1); play('boom', near); this.shake = Math.max(this.shake, near * .3 * k);
@@ -352,12 +362,12 @@ export class Game {
 
   // ---------------------------------------------------------------- drones
   ai(dt) {
-    const p = this.p, quiet = this.dead || this.result;
+    const me = this.p, quiet = this.dead || this.result;
     if (this.fires) for (const f of this.fires) { f.t += dt; if (f.t < 25 && Math.random() < dt * 14) this.fx.p(f.p.x, f.p.y - 8, f.p.z, 6, 22, 0, 2.8, 9, 34, [.13, .09, .12], .5); if (f.t < 9 && Math.random() < dt * 14) this.fx.p(f.p.x + (Math.random() - .5) * 12, f.p.y - 10, f.p.z, 0, 16, 0, .6, 13, 4, [1, .42, .1], .9, 1); }
     for (const d of this.drones) {
-      const T = d.T, D = this.D; b.subVectors(p.pos, d.pos); const L = b.length(); d.stT -= dt; d.wt -= dt; d.gun -= dt; d.msl -= dt; d.hurt = Math.max(0, d.hurt - dt * 6); d.obj.userData.mat.emissiveIntensity = (d.type === 'core' ? .8 + .3 * Math.sin(this.t * 7) : .55) + d.hurt * 2.4; let face = 1;
+      const T = d.T, D = this.D, p = d.prey && this.friend?.hp > 0 ? this.friend : me; b.subVectors(p.pos, d.pos); const L = b.length(); d.stT -= dt; d.wt -= dt; d.gun -= dt; d.msl -= dt; d.hurt = Math.max(0, d.hurt - dt * 6); d.obj.userData.mat.emissiveIntensity = (d.type === 'core' ? .8 + .3 * Math.sin(this.t * 7) : .55) + d.hurt * 2.4; let face = 1;
       if (d.hp < d.max * .5) { d.smokeT -= dt; if (d.smokeT <= 0) { d.smokeT = .05; this.fx.smoke(d.pos, 4, 1, 1); } }
-      if (T.site || T.part) { if (T.gun) d.obj.rotation.y = Math.atan2(-b.x, -b.z); }
+      if (T.path) { this.cruiseOn(d, dt); continue; } if (d.drive) this.driveOn(d, quiet ? 0 : dt); if (T.site || T.part) { if (T.gun && !d.drive) d.obj.rotation.y = Math.atan2(-b.x, -b.z); }
       else { dirOf(d.yaw, d.pitch, a); face = a.dot(b) / L; this.pilot(d, L, face, quiet, dt); }
       if (quiet) continue;
       const clear = L < (T.sea || T.msl && T.site ? 950 : T.site ? 760 : 850) && this.sees(d.pos, p.pos);
@@ -366,12 +376,14 @@ export class Game {
         c.copy(p.pos).addScaledVector(p.vel, L / v * Math.min(1.02, .85 + (D.aim - 1) * .14)).sub(d.pos).normalize(); const sprd = this.cloud > .5 ? .25 : .06 / D.aim; c.x += (Math.random() - .5) * sprd; c.y += (Math.random() - .5) * sprd; c.z += (Math.random() - .5) * sprd;
         this.bullets.push({ p: d.pos.clone(), v: c.clone().multiplyScalar(v), life: 2.7, w: orb ? 5 : 3, len: orb ? 13 : 18, col: orb ? ORB : FOE, foe: true, dmg });
       }
-      if (T.msl && d.msl <= 0 && clear && L > 260 && (T.site || face > .86) && this.cloud < .5 && this.foes < D.foes && this.t > this.foeGap) { const hide = this.J.stealth * this.M.hide; d.msl = (T.msl + Math.random() * 4) / hide / D.fire; this.foes++; this.foeGap = this.t + 2.2 / hide; this.launch('foe', p, d.pos, d.vel, FOEM); this.incoming = true; this.onEvent('warn'); this.call(T.site ? 'sam' : 'missile', true); }
+      if (T.msl && p === me && d.msl <= 0 && clear && L > 260 && (T.site || face > .86) && this.cloud < .5 && this.foes < D.foes && this.t > this.foeGap) { const hide = this.J.stealth * this.M.hide; d.msl = (T.msl + Math.random() * 4) / hide / D.fire; this.foes++; this.foeGap = this.t + 2.2 / hide; this.launch('foe', p, d.pos, d.vel, FOEM); this.incoming = true; this.onEvent('warn'); this.call(T.site ? 'sam' : 'missile', true); }
     }
   }
   pilot(d, L, face, quiet, dt) {
-    const p = this.p, T = d.T; let sp = T.v;
-    if (T.big) { if (d.wt <= 0 || d.wp.distanceToSquared(d.pos) < 14000) { d.wt = 9; const an = p.yaw + (Math.random() - .5) * 1.7, R = 420 + Math.random() * 350; d.wp.set(p.pos.x - Math.sin(an) * R, 390 + Math.random() * 130, p.pos.z - Math.cos(an) * R); } }
+    const p = d.prey && this.friend?.hp > 0 ? this.friend : this.p, T = d.T; let sp = T.v;
+    if (d.prey && p !== this.p && !(d.wide > this.t)) { d.st = 'hunt'; d.stT = 3; if (L < 130) d.wide = this.t + 3.5; }   // after the transport
+    if (T.flee) { if (d.wt <= 0 || d.wp.distanceToSquared(d.pos) < 20000) { d.wt = 3; const out = Math.atan2(d.pos.x - p.pos.x, d.pos.z - p.pos.z), R = Math.hypot(d.pos.x, d.pos.z), side = Math.atan2(d.pos.x, d.pos.z) + (Math.sin(d.yaw + Math.PI - Math.atan2(d.pos.x, d.pos.z)) > 0 ? 1 : -1) * (1.6 + Math.max(0, R / ARENA - .55) * 2), an = R > ARENA * .55 ? side : out; d.wp.set(d.pos.x + Math.sin(an) * 900, 0, d.pos.z + Math.cos(an) * 900); const wr = Math.hypot(d.wp.x, d.wp.z), far = ARENA * .7; if (wr > far) { d.wp.x *= far / wr; d.wp.z *= far / wr; } d.wp.y = clamp(ground(d.wp.x, d.wp.z) + 260, 380, 900); } sp *= L < 700 ? 1.12 : 1; }
+    else if (T.big) { if (d.wt <= 0 || d.wp.distanceToSquared(d.pos) < 14000) { d.wt = 9; const an = p.yaw + (Math.random() - .5) * 1.7, R = 420 + Math.random() * 350; d.wp.set(p.pos.x - Math.sin(an) * R, 390 + Math.random() * 130, p.pos.z - Math.cos(an) * R); } }
     else {
       if (d.stT <= 0) { const busy = this.drones.filter((x) => x.st === 'hunt').length; d.st = d.st === 'hunt' || quiet || (busy >= (this.wave > 0 || this.level > 2 ? 3 : 2) + this.D.hunt && !T.ace) ? 'roam' : 'hunt'; d.stT = d.st === 'hunt' ? (T.msl ? 8 : 5) : (T.ace ? 2.5 : 4) + Math.random() * 4; d.wt = 0; }
       if (d.st === 'hunt') { if (T.msl && face < .3) d.wp.copy(p.pos).addScaledVector(p.fwd, -170); else d.wp.copy(p.pos).addScaledVector(p.vel, clamp(L / 420, 0, .8)); d.wp.y = Math.max(d.wp.y, 90); if (L < 130) { d.st = 'roam'; d.stT = 4; d.wt = 0; } }
@@ -383,7 +395,7 @@ export class Game {
       }
       if (d.st === 'roam' && L < 330 && face < 0) sp *= 1.14; d.chased = this.missiles.some((m) => m.on && m.tg === d && m.p.distanceToSquared(d.pos) < 90000);      // chased: open the throttle and weave
     }
-    if (L > 1000) sp *= 1.7;
+    if (L > 1000 && !T.flee) sp *= 1.7;
     this.steer(d, d.wp, sp, T.turn * ((d.brk -= dt) > 0 ? 2.1 : d.chased && this.D.evade ? 1.25 : 1), T.big ? 0 : d.chased ? .9 : T.ace ? .5 : .3, dt); d.obj.position.copy(d.pos); d.obj.rotation.set(d.pitch, d.yaw, d.roll * (T.big ? .7 : 1.05), 'YXZ'); this.fx.feed(d.rib, d.pos, dt);
   }
   steer(d, wp, sp, turn, weave, dt) {
@@ -430,21 +442,22 @@ export class Game {
 
   // ---------------------------------------------------------------- mission flow
   left() {   // what is still to do, for the counter under the clock
-    const l = this.drones.filter((d) => d.must), n = this.musts - this.need, k = l[0]; if (!k) return n ? 'More on the way' : ''; if (k.type === 'core') return 'Destroy the core'; if (k.type === 'su57') return this.run ? 'Shoot down the ace' : 'Shoot down Magpie'; const m = n - (k.type === 'engine' ? 1 : 0); return `${m} ${k.type === 'engine' ? 'engine' : 'target'}${m === 1 ? '' : 's'} left`;
+    const goal = this.goalLeft(); if (goal) return goal; const l = this.drones.filter((d) => d.must), n = this.musts - this.need, k = l[0]; if (!k) return n ? 'More on the way' : ''; if (k.type === 'core') return 'Destroy the core'; if (k.type === 'su57') return this.run ? 'Shoot down the ace' : 'Shoot down Magpie'; const m = n - (k.type === 'engine' ? 1 : 0); return `${m} ${k.type === 'engine' ? 'engine' : 'target'}${m === 1 ? '' : 's'} left`;
   }
   rules(dt, real) {
     this.sinceHit += dt; this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
     if (!this.dead && !this.result && (this.D.free ? this.sinceHit > 2 : this.sinceHit > 6 && !this.run)) this.hull = Math.min(this.hullMax, this.hull + dt * 2.5 * this.D.heal); if (this.M.mend && this.sinceHit > 5 && !this.result) this.patch(this.M.mend * dt);
     if (this.result) { this.endT += real; return; }
-    this.warnT -= dt; if (this.incoming && this.warnT <= 0) { this.warnT = .34; play('warn'); }
-    const W = this.mission.waves; if (!this.D.free) this.time -= dt; if (this.time < 30 && !this.said.time) { this.said.time = 1e9; this.onEvent('call', CALLS.time[0]); }
-    if (this.need >= this.musts) { this.bonus = { time: Math.round(this.time) * 20, hull: Math.round(this.hull / this.hullMax * 100) * 10 }; this.score += this.bonus.time + this.bonus.hull; this.finish('win'); }
-    else if (this.time <= 0) { this.time = 0; this.finish('time'); }
+    this.hunt(dt); this.warnT -= dt; if (this.incoming && this.warnT <= 0) { this.warnT = .34; play('warn'); }
+    const W = this.mission.waves, own = this.G && ['hold', 'escort', 'convoy'].includes(this.G.type); if (!this.D.free && !own) this.time -= dt;   // some goals run the clock themselves
+    if (this.time < 30 && !own && !this.said.time) { this.said.time = 1e9; this.onEvent('call', CALLS.time[0]); }
+    if (this.need >= this.musts) { this.bonus = { time: own ? 0 : Math.round(this.time) * 20, hull: Math.round(this.hull / this.hullMax * 100) * 10 }; this.score += this.bonus.time + this.bonus.hull; this.finish('win'); }
+    else if (this.time <= 0 && !own) { this.time = 0; this.finish('time'); }
     else if (!this.drones.some((d) => d.must) && this.wave < W.length - 1) { this.waveT -= dt; if (this.waveT <= 0) { this.wave++; this.waveT = 2.2; const w = W[this.wave]; this.spawnWave(w); this.onEvent('radio', w.say); if (this.wave) { this.patch(this.run ? .15 : .2 + .15 * this.D.heal); this.sp = Math.min(this.spMax, this.sp + 2); } if (this.wave) this.onEvent('wave', this.wave === W.length - 1 ? 'Last wave' : `Wave ${this.wave + 1}`); } }
   }
   finish(r) {
     this.result = r; this.endT = 0; this.stars = r !== 'win' ? 0 : 1 + (this.hull >= this.hullMax * .7) + (this.time >= this.timeMax * .5);
-    this.credits = Math.round(this.score / (r === 'win' ? 10 : 22) * this.M.pay * this.D.pay * (r === 'win' ? this.mission.pay || 1 : 1) / 10) * 10; this.onEvent('end', r); this.onEvent('radio', r === 'win' ? this.mission.win || [] : r === 'time' ? CALLS.late : [], true);
+    this.credits = Math.round(this.score / (r === 'win' ? 10 : 22) * this.M.pay * this.D.pay * (r === 'win' ? this.mission.pay || 1 : 1) / 10) * 10; this.onEvent('end', r); this.onEvent('radio', r === 'win' ? this.mission.win || [] : (r === 'time' && this.G?.type !== 'recon' || r === 'lost') ? CALLS.late : [], true);
   }
 
   // ---------------------------------------------------------------- chase camera
@@ -481,3 +494,4 @@ const M4 = new THREE.Matrix4(), RIGHT = new THREE.Vector3(1, 0, 0), FRONT = new 
 function openRun(nd, dx, dz) { const k = dz < 0 ? 1 : -1; let bad = 0; for (let s = 60; s <= 780; s += 60) bad += Math.max(0, heightAt(nd.x + dx * k * s, nd.z + dz * k * s) - 90) / 200; return bad; }
 const sd = V(), se = V();
 function segDist(p0, p1, q) { sd.subVectors(p1, p0); se.subVectors(q, p0); const t = clamp(se.dot(sd) / (sd.lengthSq() || 1), 0, 1); return sd.multiplyScalar(t).sub(se).length(); }
+Object.assign(Game.prototype, GOALS);

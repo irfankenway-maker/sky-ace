@@ -9,7 +9,7 @@ import { FX } from './fx.js';
 import { Game, dirOf, STD } from './game.js';
 import { Hud } from './hud.js';
 import { Cockpit } from './cockpit.js';
-import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, RUN_LEN, shopMax, shopCost, routes, draw, mods, save, persist, mode, setFree, resetSave } from './campaign.js';
+import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, PRIZES, TWISTS, sortie, kinds, RUN_LEN, shopMax, shopCost, routes, draw, mods, save, persist, mode, setFree, resetSave } from './campaign.js';
 import { PATTERNS, SCHEMES, SWATCHES, FINISH, PARTS, factory, clean, same, apply, dry, thumb } from './paint.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
 import { pace, due, RATES, aboutRate } from './pace.js';
@@ -157,7 +157,7 @@ function openRun() {
 }
 function paintRun() {
   const r = save.run; $('track').innerHTML = Array.from({ length: RUN_LEN }, (_, i) => `<li class="${i < r.step ? 'done' : i === r.step ? 'now' : ''}"></li>`).join('');
-  $('routes').innerHTML = r.routes.map((m, i) => `<li style="--n:${i}"><button data-i="${i}" class="${i === sel ? 'sel' : ''}" style="--g:${SWATCH(m)}"><b>${m.title}</b><p>${m.brief}</p><small>${m.place}${m.pay > 1 ? `, pays ${m.pay} times as much` : ''}</small></button></li>`).join('');
+  $('routes').innerHTML = r.routes.map((m, i) => `<li style="--n:${i}"><button data-i="${i}" class="${i === sel ? 'sel' : ''}" style="--g:${SWATCH(m)}"><b>${m.title}</b><p>${m.brief}</p><small>${m.place}${m.pay > 1 && m.prize !== 'cash' ? `, pays ${m.pay} times as much` : ''}</small>${m.twist ? `<i>${m.twist.text}<u>${PRIZES[m.prize]}</u></i>` : ''}</button></li>`).join('');
   $('kit').innerHTML = `<span class="hp">Hull ${Math.round(r.hull * 100)}%${r.lives ? ', second chance ready' : ''}</span>` + sets(r.boons) + Object.entries(r.boons).filter(([k]) => BOONS[k].of === 'deal').map(([k]) => `<span class="fam deal">${pic('deal')}<u>${BOONS[k].name}</u></span>`).join('');
 }
 $('routes').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sel = +b.dataset.i; audio.play('tap'); for (const x of $('routes').querySelectorAll('button')) x.classList.toggle('sel', x === b); };
@@ -166,13 +166,13 @@ const PIC = { miss: 'M20.5 3.5c-4 .2-6.900 1.700-9.200 4.400L6.400 13.500l4.100 
 const pic = (f) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${PIC[f]}"/></svg>`, pips = (n, add = 0) => `<i class="pips" aria-hidden="true">${Array.from({ length: SET }, (_, i) => `<b class="${i < n ? 'on' : i < n + add ? 'add' : ''}"></b>`).join('')}</i>`;
 const sets = (have) => Object.entries(FAMILIES).map(([f, x]) => [f, x, owned(have, f)]).filter(([f, , n]) => n && f !== 'deal').map(([f, x, n]) => `<span class="fam ${f}${n >= SET ? ' full' : ''}" title="${x.bonus}">${pic(f)}<u>${x.name}</u><s>${n}</s>${pips(n)}</span>`).join('');
 function openDraft() {
-  const r = save.run; war = true; setState('draft'); $('draftT').textContent = r.picks ? `Head start: choose ${r.picks > 1 ? `${r.picks} upgrades` : 'an upgrade'}` : 'Choose an upgrade'; paintDraft();
+  const r = save.run; war = true; setState('draft'); $('draftT').textContent = r.picks ? `${r.step ? 'Reward' : 'Head start'}: choose ${r.picks > 1 ? `${r.picks} upgrades` : r.step ? 'one more' : 'an upgrade'}` : r.rare ? 'Reward: a rare upgrade' : 'Choose an upgrade'; paintDraft();
 }
 function paintDraft() {
   const r = save.run; $('sets').innerHTML = sets(r.boons) || `<span class="tip">Three from one family switch on its bonus.</span>`; $('reroll').textContent = r.rolls ? `New cards (${r.rolls} left)` : 'No new cards left'; $('reroll').disabled = !r.rolls;
   $('cards').innerHTML = r.draft.map((k, i) => { const x = BOONS[k], F = FAMILIES[x.of], n = r.boons[k] || 0, c = owned(r.boons, x.of), deal = x.of === 'deal'; return `<li style="--n:${i}"><button data-k="${k}" class="${x.of}${x.rare ? ' rare' : ''}"><small class="of">${pic(x.of)}${F.name}${x.rare ? ', rare' : ''}</small><b>${x.name}</b><p>${x.about}</p>${deal ? `<p class="con">${x.con}</p>` : `<small class="set">${pips(c, 1)}${c === SET - 1 ? `<em>${F.bonus}</em>` : n ? `You have ${n} of ${x.max}` : c >= SET ? 'Bonus is on' : ''}</small>`}</button></li>`; }).join('');
 }
-$('reroll').onclick = () => { const r = save.run; if (!r?.draft || !r.rolls) return; r.rolls--; r.draft = draw(r.boons, 3, r.draft); audio.play('spray'); persist(); paintDraft(); if (pad.on) $('cards').querySelector('button').focus(); };
+$('reroll').onclick = () => { const r = save.run; if (!r?.draft || !r.rolls) return; r.rolls--; r.draft = draw(r.boons, 3, r.draft, r.rare); audio.play('spray'); persist(); paintDraft(); if (pad.on) $('cards').querySelector('button').focus(); };
 $('cards').onclick = (e) => { const b = e.target.closest('button'), r = save.run; if (!b || !r?.draft) return; const k = b.dataset.k, f = BOONS[k].of; r.boons[k] = (r.boons[k] || 0) + 1; if (k === 'plate') r.hull = Math.min(1, r.hull + .3); audio.play('buy'); if (f !== 'deal' && owned(r.boons, f) === SET) audio.play('arch'); if (r.picks) r.picks--; r.draft = r.picks ? draw(r.boons) : null; persist(); openRun(); };
 $('war').onclick = () => { audio.startAudio(); audio.play('tap'); immerse(); openRun(); };
 $('runGo').onclick = () => { audio.play('tap'); if (!save.run) { newRun(); openRun(); } else { war = true; takeOff(); } };
@@ -286,10 +286,10 @@ function finish() {
   ended = true; const r = game.result, win = r === 'win', m = mission(), run = war ? save.run : null, first = !run && win && pick === save.stage, record = !run && game.score > (save.best[m.id] || 0), before = save.credits;
   save.credits += game.credits; save.flown = true; if (win && !run) { save.best[m.id] = Math.max(save.best[m.id] || 0, game.score); save.rank[m.id] = Math.max(save.rank[m.id] || 0, game.stars); if (first) save.stage++; }
   const last = run ? run.step === RUN_LEN - 1 : pick === MISSIONS.length - 1; let over = false;
-  if (run) { save.far = Math.max(save.far, run.step + 1); if (win && !last) { run.step++; run.hull = Math.min(1, game.hull / game.hullMax + .25); run.draft = draw(run.boons); run.seen = [m.map, ...(run.seen || [])].slice(0, 3); run.routes = routes(run.step, run.seen); } else { over = true; if (win) save.wars++; save.run = null; } } persist();
-  $('endT').textContent = win ? (last ? (run ? 'You won the war' : 'Leviathan is down') : run ? 'Sortie complete' : 'Mission complete') : r === 'time' ? 'They got away' : game.crashed ? 'You crashed' : 'Shot down';
+  if (run) { save.far = Math.max(save.far, run.step + 1); if (win && !last) { run.step++; run.hull = Math.min(1, game.hull / game.hullMax + .25); const z = m.prize; run.rare = z === 'rare'; run.picks = z === 'two' ? 2 : 0; if (z === 'fix') run.hull = 1; if (z === 'rolls') run.rolls += 2; run.draft = draw(run.boons, 3, [], run.rare); run.seen = [m.map, ...(run.seen || [])].slice(0, 3); run.done = [m.kind, ...(run.done || [])].slice(0, 4); run.routes = routes(run.step, run.seen, run.done); } else { over = true; if (win) save.wars++; save.run = null; } } persist();
+  $('endT').textContent = win ? (last ? (run ? 'You won the war' : 'Leviathan is down') : run ? 'Sortie complete' : 'Mission complete') : m.fail && r !== 'down' ? m.fail[0] : r === 'time' ? 'They got away' : game.crashed ? 'You crashed' : 'Shot down';
   const now = [...Object.entries(JETS).filter(([id]) => !save.jets.includes(id)), ...Object.entries(WEAPONS).filter(([id]) => !save.weapons.includes(id))].map(([, x]) => x).filter((x) => x.cost <= save.credits && x.cost > before);
-  const lost = r === 'time' ? 'Boost between targets, and order your squadron to split up.' : game.crashed ? settings.help ? 'Use the brake before you dive at a ground target.' : 'Pull up when the red warning shows, or turn on Collision help in Settings.' : 'Turn hard when you hear a missile, or order your squadron to cover you.';
+  const lost = m.fail && r !== 'down' ? m.fail[1] : r === 'time' ? 'Boost between targets, and order your squadron to split up.' : game.crashed ? settings.help ? 'Use the brake before you dive at a ground target.' : 'Pull up when the red warning shows, or turn on Collision help in Settings.' : 'Turn hard when you hear a missile, or order your squadron to cover you.';
   $('endP').textContent = now.length ? `You can now afford ${new Intl.ListFormat('en').format(now.map((x) => x.name.replaceAll('-', '\u2011')))} in the hangar.` : over && !win ? `The run ends at sortie ${run.step + 1} of ${RUN_LEN}. ${lost}` : win ? (last && first ? 'Orchard is finished. Now try the Long War, a run that is different every time.' : run && !last ? 'Pick an upgrade, then choose where to fly next.' : record ? 'New best score.' : '') : lost;
   $('stars').hidden = !!run; $('stars').innerHTML = [['Finish the mission', win], ['Keep most of your hull', win && game.hull >= game.hullMax * .7], [`Leave ${Math.round(game.timeMax * .5)} seconds on the clock`, win && game.time >= game.timeMax * .5]].map(([t, f], i) => `<li style="--n:${i}">${star(f)}${t}</li>`).join('');
   const row = (a, b, c = '') => `<dt class="${c}">${a}</dt><dd class="${c}">${b}</dd>`;
@@ -311,7 +311,7 @@ const memo = {}; const set = (k, v, fn) => { if (memo[k] !== v) { memo[k] = v; f
 const hull = $('hull'), spRing = document.querySelector('#special .ring'), flRing = document.querySelector('#flare .ring');
 function paintHud() {
   set('score', game.score, (v) => { $('score').textContent = num(v); if (v) $('score').animate([{ transform: 'scale(1.35)', color: '#ffd08a' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); });
-  set('time', game.D.free ? -1 : Math.ceil(game.time), (v) => { $('time').hidden = v < 0; $('time').textContent = `${(v / 60) | 0}:${String(v % 60).padStart(2, '0')}`; $('time').classList.toggle('low', v <= 20); });
+  set('time', game.D.free && !['hold', 'escort'].includes(game.G?.type) ? -1 : Math.ceil(game.time), (v) => { $('time').hidden = v < 0; $('time').textContent = `${(v / 60) | 0}:${String(v % 60).padStart(2, '0')}`; $('time').classList.toggle('low', v <= 20); });
   set('left', game.left(), (v) => ($('left').textContent = v));
   set('hull', Math.round(game.hull / game.hullMax * 100), (v) => { for (const e of hull.children) e.style.transform = `scaleX(${v / 100})`; hull.classList.toggle('low', v < 35); });
   set('msl', game.D.free ? '∞' : game.msl, (v) => { $('mslN').textContent = v; $('missile').classList.toggle('none', !v); });
@@ -323,7 +323,7 @@ function paintHud() {
   set('blk', game.boostLock, (v) => $('thr').classList.toggle('empty', v));
   set('alarm', game.result ? '' : game.incoming ? 'Missile' : game.stalled ? 'Stall' : game.pull ? 'Pull up' : game.out > .02 ? 'Turn back' : game.help > .55 && settings.help ? 'Steering clear' : settings.speed === 'throttle' && game.p.speed < 100 && !game.D.free ? 'Low speed' : game.highG > .5 ? 'High-G turn' : '', (v) => { if (v) $('alarm').textContent = v; $('alarm').className = v ? `on ${['Steering clear', 'Low speed', 'High-G turn'].includes(v) ? 'soft' : ''}` : ''; });
 }
-function paintOver() { set('cl', FLYING.includes(state) ? Math.round(game.cloud * 72) / 100 : 0, (v) => ($('cloud').style.opacity = v)); set('hu', state === 'play' ? Math.round(Math.max(game.flash, game.hull < game.hullMax * .3 && !game.dead && !game.result ? .3 + .15 * Math.sin(game.t * 6) : 0) * 50) / 50 : 0, (v) => ($('hurt').style.opacity = v)); }
+function paintOver() { set('snap', state === 'play' ? Math.round((game.G?.flash || 0) * 30) / 30 : 0, (v) => ($('snap').style.opacity = v * .8)); set('cl', FLYING.includes(state) ? Math.round(game.cloud * 72) / 100 : 0, (v) => ($('cloud').style.opacity = v)); set('hu', state === 'play' ? Math.round(Math.max(game.flash, game.hull < game.hullMax * .3 && !game.dead && !game.result ? .3 + .15 * Math.sin(game.t * 6) : 0) * 50) / 50 : 0, (v) => ($('hurt').style.opacity = v)); }
 
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr'), flare: $('flare') });
 
@@ -363,7 +363,7 @@ function frame(t) {
     if (before && slowMs > before * .94 && slowMs > G + 2.3) { dpr = c; capped = true; resize(); } else if (slowMs > G + 2.3 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < G + .9 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
   }
 }
-await goMenu(); if (debug) window.sa = { JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { sortie, kinds, TWISTS, PRIZES, JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;
