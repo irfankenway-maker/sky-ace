@@ -39,6 +39,7 @@
   <div id="alarm"></div>
   <div id="say"></div>
   <div id="coach"></div>
+  <div id="news" role="status"></div>
   <div id="dpad" aria-hidden="true"></div>
 </div>
 
@@ -46,7 +47,7 @@
   <h1>Sky Ace</h1>
   <p id="pitch"></p>
   <p class="purse" id="purse1"></p>
-  <p id="fresh" role="status" hidden></p>
+  <div id="fresh" role="status" hidden><span id="freshT"></span><button id="freshB"></button></div>
   <div class="acts"><button id="war" class="big alt">Long War</button><button id="go" class="big">Fly</button><div class="row"><button id="install" class="txt" hidden>Install app</button><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="freeBtn" class="txt"></button><button id="quitGame" class="txt" hidden>Quit</button></div></div>
 </main>
 
@@ -94,7 +95,7 @@
 </section>
 
 <section id="pause" class="screen dim" hidden aria-labelledby="pauseT">
-  <h2 id="pauseT">Paused</h2>
+  <h2 id="pauseT">Paused</h2><p id="freshP" hidden></p>
   <div id="opts">
     <div class="lvl" id="level"></div>
     <div class="seg" id="speed" role="group" aria-label="Speed control"><span>Speed control</span><button data-s="throttle">Throttle</button><button data-s="meter">Boost meter</button></div>
@@ -103,7 +104,7 @@
     <label><span>Cockpit view<em></em></span><input type="checkbox" id="sCock"></label>
     <label><span>Sound effects</span><input type="checkbox" id="sSound"></label>
     <label><span>Music</span><input type="checkbox" id="sMusic"></label>
-    <label><span>Radio voices</span><input type="checkbox" id="sVoice"></label>
+    <label><span>Radio chatter</span><input type="checkbox" id="sChat"></label>
     <label><span>Vibration</span><input type="checkbox" id="sBuzz"></label>
     <label><span>Pull to climb</span><input type="checkbox" id="sPull"></label>
     <label><span>Automatic guns</span><input type="checkbox" id="sGun"></label>

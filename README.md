@@ -41,12 +41,14 @@ npm run dev
 
 `npm run build && npm run preview`, then `npm test` flies the game with real touches and an autopilot (needs Playwright with Chromium). `node scripts/goals.mjs` checks every kind of Long War sortie, `node scripts/missions.mjs` measures how often the autopilot wins each, `node scripts/places.mjs` takes a picture of every place, `node scripts/cockpits.mjs` one of every cockpit, and `node scripts/weapons.mjs` fires every special weapon at a target. `node scripts/paint.mjs` tries the paint shop and Free Play, `node scripts/controls.mjs` the controller layout and the throttle, `node scripts/speed.mjs` how the jet gains and loses speed, and `node scripts/target.mjs` takes pictures of the target markers.
 
-Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont; the radio voices are recorded with Eleven v4, following the acting notes in `tools/direction.txt`. After changing a radio line, record it as `KEY.mp3` and run `node tools/lines.mjs | python tools/voices.py RECORDINGS_DIR` with the recordings of every line.
+Built with Three.js and Vite. The models, terrain and sound effects are made in code. The flight song is "Cleared to Engage", made with Suno and edited by `tools/song.py`. The other music is written by `tools/music.py` and played on the FluidR3 orchestra soundfont. The radio is read, not spoken: every line is in `src/chatter.js`, `src/radio.js` decides who says what and when, and each line opens with its own burst of static.
 
 | File | What it does |
 |---|---|
 | `src/goals.js` | Long War sorties with a goal of their own: transport, cruise missiles, convoy, airfield |
-| `src/campaign.js` | Story, missions, Long War, upgrades, radio lines, jets, weapons, difficulty, prices, saved progress |
+| `src/chatter.js`, `src/radio.js` | What the radio says, and the director that picks it |
+| `src/update.js` | Finds new versions and applies them from the main menu |
+| `src/campaign.js` | Story, missions, Long War, upgrades, jets, weapons, difficulty, prices, saved progress |
 | `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
 | `src/world.js`, `src/places.js` | The land of the ten maps; what stands and moves on it (towns, roads, traffic, trees, weather) |
 | `src/models.js`, `src/fx.js`, `src/sky.js` | Jets and enemies, smoke and explosions, skies |

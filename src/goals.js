@@ -43,7 +43,7 @@ export const GOALS = {
     F.obj.position.copy(F.pos); F.obj.rotation.set(0, F.yaw, .14, 'YXZ'); F.obj.userData.mat.emissiveIntensity = .5 + F.hurt * 2; for (const m of F.obj.userData.spin || []) m.rotation.z += dt * 24;
     if (F.hp < F.max * .6 && Math.random() < dt * 18) this.fx.smoke(F.pos, 5, 1.3, 1);
   },
-  hitFriend(x) { const F = this.friend; if (!F || this.result || F.hp <= 0) return; F.hp -= x; F.hurt = 1; if (this.D.free) F.hp = Math.max(F.hp, F.max * .3); if (this.t > (F.call || 0)) { F.call = this.t + 9; this.onEvent('note', 'The transport is under fire'); } if (F.hp <= 0) { F.hp = 0; F.obj.visible = false; this.fx.boom(F.pos, 2.6); play('boom'); this.finish('lost'); } },
+  hitFriend(x) { const F = this.friend; if (!F || this.result || F.hp <= 0) return; F.hp -= x; F.hurt = 1; if (this.D.free) F.hp = Math.max(F.hp, F.max * .3); if (this.t > (F.call || 0)) { F.call = this.t + 9; this.onEvent('note', 'The transport is under fire'); this.onEvent('chat', 'friendhit'); } if (F.hp <= 0) { F.hp = 0; F.obj.visible = false; this.fx.boom(F.pos, 2.6); play('boom'); this.finish('lost'); } },
 
   // ---- every step
   stepGoal(dt) {
@@ -55,21 +55,22 @@ export const GOALS = {
     if (G.type === 'hold' && this.kills >= (G.step ||= 4)) { G.step += 4; this.patch(.16); this.sp = Math.min(this.spMax, this.sp + 2); }
     if (G.type === 'hold' || G.type === 'escort') {
       G.left = Math.max(0, G.left - dt); this.time = G.left;
-      if (G.type === 'escort' && G.n < G.need && G.t >= G.every * (G.n + 1) - 1.5) { G.n++; const o = { obj: crate(), y: this.friend.pos.y - 16, h: ground(this.friend.pos.x, this.friend.pos.z) + 3, k: Math.random() * 6 }; o.obj.position.copy(this.friend.pos); this.scene.add(o.obj); G.bits.push(o.obj); (G.falling ||= []).push(o); this.score += 300; play('drop'); this.onEvent('note', `Supplies away, ${G.n} of ${G.need} +300`); this.patch(.08); }
+      if (G.type === 'escort' && G.n < G.need && G.t >= G.every * (G.n + 1) - 1.5) { G.n++; const o = { obj: crate(), y: this.friend.pos.y - 16, h: ground(this.friend.pos.x, this.friend.pos.z) + 3, k: Math.random() * 6 }; o.obj.position.copy(this.friend.pos); this.scene.add(o.obj); G.bits.push(o.obj); (G.falling ||= []).push(o); this.score += 300; play('drop'); this.onEvent('note', `Supplies away, ${G.n} of ${G.need} +300`); this.patch(.08); this.onEvent('chat', 'drop'); }
+      if (G.type === 'hold' && !G.half && G.left < G.time / 2) { G.half = true; this.onEvent('chat', 'halfway'); }
       if (G.left <= 0) { if (this.friend) this.score += Math.round(this.friend.hp / this.friend.max * 10) * 100; this.won(); }
     }
     if (G.type === 'intercept') {
       const live = this.drones.filter((d) => d.T.path);
-      for (const d of live) { const D = Math.hypot(d.pos.x - G.home.x, d.pos.z - G.home.z); if (D < 45) { d.gone = true; this.drones.splice(this.drones.indexOf(d), 1); this.retire(d); this.fx.boom(d.pos, 2.4); play('boom', .8); this.shake = Math.max(this.shake, .4); G.through++; const spare = G.spare - G.through; if (this.D.free) continue; if (spare < 0) { this.finish('lost'); return; } this.onEvent('note', spare ? `One got through. ${spare} more and it is over` : 'One got through. Not one more'); } }
-      if (!live.length && (G.next -= dt) <= 0) { if (G.n >= G.salvos.length) return this.won(); this.salvoIn(G.salvos[G.n++]); G.next = 2.2; if (G.n > 1) this.patch(.12); this.onEvent('wave', G.n === G.salvos.length ? 'Last missiles inbound' : 'Missiles inbound'); }
+      for (const d of live) { const D = Math.hypot(d.pos.x - G.home.x, d.pos.z - G.home.z); if (D < 45) { d.gone = true; this.drones.splice(this.drones.indexOf(d), 1); this.retire(d); this.fx.boom(d.pos, 2.4); play('boom', .8); this.shake = Math.max(this.shake, .4); G.through++; const spare = G.spare - G.through; if (this.D.free) continue; if (spare < 0) { this.finish('lost'); return; } this.onEvent('note', spare ? `One got through. ${spare} more and it is over` : 'One got through. Not one more'); this.onEvent('chat', 'through'); } }
+      if (!live.length && (G.next -= dt) <= 0) { if (G.n >= G.salvos.length) return this.won(); this.salvoIn(G.salvos[G.n++]); G.next = 2.2; if (G.n > 1) this.patch(.12); this.onEvent('wave', G.n === G.salvos.length ? 'Last missiles inbound' : 'Missiles inbound'); if (G.n > 1) this.onEvent('chat', 'salvo'); }
     }
     if (G.type === 'raid' && G.t > G.scramble && (G.next -= dt) <= 0) {   // the parked fighters start to take off
-      const d = pickOf(this.drones.filter((x) => x.type === 'parked')); G.next = 16; if (d) { const at = d.pos.clone(), i = this.drones.indexOf(d); d.gone = true; this.drones.splice(i, 1); this.retire(d); this.add(pickOf(G.pool), { tgt: [] }, (x) => { x.must = true; x.pos.copy(at).y += 14; x.yaw = Math.random() * 6; x.pitch = .5; x.wp.copy(at).y += 260; x.st = 'roam'; x.stT = 5; x.wt = 4; }); this.onEvent('wave', 'One is taking off'); }
+      const d = pickOf(this.drones.filter((x) => x.type === 'parked')); G.next = 16; if (d) { const at = d.pos.clone(), i = this.drones.indexOf(d); d.gone = true; this.drones.splice(i, 1); this.retire(d); this.add(pickOf(G.pool), { tgt: [] }, (x) => { x.must = true; x.pos.copy(at).y += 14; x.yaw = Math.random() * 6; x.pitch = .5; x.wp.copy(at).y += 260; x.st = 'roam'; x.stT = 5; x.wt = 4; }); this.onEvent('wave', 'One is taking off'); this.onEvent('chat', 'takeoff'); }
     }
-    if (G.type === 'convoy') { const l = this.drones.filter((d) => d.drive && d.must); if (!l.length && G.cols < G.columns && this.need < this.musts) { if ((G.gap = (G.gap ?? 1.5) - dt) <= 0) { this.column2(this.mission.goal); this.patch(.15); this.onEvent('wave', 'Another column'); } return; } this.time = Math.max(0, (1500 - Math.max(...l.map((d) => d.drive.at), 0)) / G.v); if (l.length && this.time <= 0 && !this.D.free) this.finish('time'); }
+    if (G.type === 'convoy') { const l = this.drones.filter((d) => d.drive && d.must); if (!l.length && G.cols < G.columns && this.need < this.musts) { if ((G.gap = (G.gap ?? 1.5) - dt) <= 0) { this.column2(this.mission.goal); this.patch(.15); this.onEvent('wave', 'Another column'); this.onEvent('chat', 'column'); } return; } this.time = Math.max(0, (1500 - Math.max(...l.map((d) => d.drive.at), 0)) / G.v); if (l.length && this.time <= 0 && !this.D.free) this.finish('time'); }
   },
   // an ace who comes for you some way into the flight: not part of the job, but hard to ignore
-  hunt(dt) { if (this.mission.twist?.id !== 'hunted' || (this.hunted -= dt) > 0) return; this.hunted = 1e9; this.spawnWave({ air: ['su57'], tgt: [], plain: true }); const d = this.drones.at(-1); d.hp = d.max *= .5; this.onEvent('wave', 'An ace is after you'); },
+  hunt(dt) { if (this.mission.twist?.id !== 'hunted' || (this.hunted -= dt) > 0) return; this.hunted = 1e9; this.spawnWave({ air: ['su57'], tgt: [], plain: true }); const d = this.drones.at(-1); d.hp = d.max *= .5; this.onEvent('wave', 'An ace is after you'); this.onEvent('chat', 'hunted', d); },
   won() { this.need = this.musts = 0; },
   salvoIn(k) {
     const G = this.G, an = Math.atan2(this.p.fwd.x, this.p.fwd.z) + (Math.random() - .5) * 2.8, R = 2150, x0 = G.home.x + Math.sin(an) * R, z0 = G.home.z + Math.cos(an) * R;

@@ -1,7 +1,6 @@
-// Sound effects are synthesised. The orchestra and the radio voices are short Opus files made by tools/music.py and tools/voices.py.
-import { lineKey } from './campaign.js';
-let ac, master, sfx, mus, vox, noise, eng = null, want = null; const bufs = new Map();
-export const prefs = { sound: true, music: true, voice: true };
+// Sound effects are synthesised. The orchestra is a set of short Opus files made by tools/music.py.
+let ac, master, sfx, mus, noise, eng = null, want = null; const bufs = new Map();
+export const prefs = { sound: true, music: true };
 export let track = null;
 const now = () => ac.currentTime;
 
@@ -10,7 +9,7 @@ export function startAudio() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ac = new AC();
   master = ac.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 5; master.connect(ac.destination);
-  sfx = ac.createGain(); mus = ac.createGain(); vox = ac.createGain(); sfx.connect(master); mus.connect(master); vox.connect(master); applyPrefs();
+  sfx = ac.createGain(); mus = ac.createGain(); sfx.connect(master); mus.connect(master); applyPrefs();
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; f.Q.value = 1.2;
   const g = ac.createGain(); g.gain.value = 0; const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 70; const og = ac.createGain(); og.gain.value = .12; const w = ac.createOscillator(); w.frequency.value = 900; const wg = ac.createGain(); wg.gain.value = .018;
@@ -18,7 +17,7 @@ export function startAudio() {
   eng = { f, g, o, w }; if (want) music(want);
 }
 const MUS = .62;
-export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? .8 : 0; mus.gain.value = prefs.music ? MUS : 0; vox.gain.value = prefs.voice ? 1.15 : 0; } }
+export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? .8 : 0; mus.gain.value = prefs.music ? MUS : 0; } }
 let held = false;
 export function suspend() { held = true; ac?.suspend(); track?.el?.pause(); }
 export function resume() { held = false; ac?.resume(); track?.el?.play().catch(() => {}); }
@@ -41,16 +40,7 @@ export async function music(name, loop = true) {
   if (long) { me.s = stream(b, loop, g); me.el = me.s.el; return; }
   const s = ac.createBufferSource(); s.buffer = b; s.loop = loop; s.connect(g); s.start(); me.s = s;
 }
-export const prepare = (lines) => { if (ac) { song('flight'); lines.forEach(([w, t]) => load(`/audio/radio/${lineKey(w, t)}.ogg`)); } };
-// ---- radio: returns how long the line lasts; music dips underneath
-let talk = null;
-export async function speak(who, text) {
-  const guess = 1.2 + text.length * .058; if (!ac || ac.state !== 'running' || !prefs.voice) return guess;
-  const b = await Promise.race([load(`/audio/radio/${lineKey(who, text)}.ogg`), new Promise((r) => setTimeout(r, 700, null))]); if (!b) return guess;
-  hush(); talk = ac.createBufferSource(); talk.buffer = b; talk.connect(vox); talk.start(); if (prefs.music) { mus.gain.setTargetAtTime(MUS * .45, now(), .08); mus.gain.setTargetAtTime(MUS, now() + b.duration, .3); } return b.duration;
-}
-export function hush() { try { talk?.stop(); } catch {} talk = null; if (ac) { mus.gain.cancelScheduledValues(now()); mus.gain.setTargetAtTime(prefs.music ? MUS : 0, now(), .1); } }
-
+export const prepare = () => { if (ac) song('flight'); };
 function nz(t, dur, type, f0, f1, vol, q = 1) {
   const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f).connect(g).connect(sfx); s.start(t, Math.random()); s.stop(t + dur + .02);
@@ -58,6 +48,17 @@ function nz(t, dur, type, f0, f1, vol, q = 1) {
 function tone(t, dur, type, f0, f1, vol) {
   const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(sfx); o.start(t); o.stop(t + dur + .02);
+}
+// ---- radio static: the click of someone's microphone, a burst of hiss and crackle, then the channel settles. No two are the same.
+export function radio(foe, len) {
+  if (!ac || ac.state !== 'running' || !prefs.sound) return; const r = (a, b) => a + Math.random() * (b - a), t = now() + .005, v = foe ? .2 : .17, body = r(foe ? 1100 : 1500, foe ? 1900 : 2700), dur = r(.09, .26), kind = (Math.random() * 5) | 0;
+  tone(t, r(.012, .03), 'square', r(700, 1500), r(260, 600), .035); nz(t, dur, 'bandpass', body, body * r(.55, 1.5), v, r(.6, 1.6)); nz(t, dur * r(.4, .9), 'highpass', r(3200, 5200), r(2600, 6000), v * .32);
+  for (let i = 0, n = 2 + ((Math.random() * (foe ? 8 : 5)) | 0); i < n; i++) nz(t + r(.02, dur + .16), r(.008, .035), 'bandpass', r(900, 4200), r(700, 3000), v * r(.3, .95), r(1, 5));   // crackle
+  if (kind === 0) nz(t + dur + r(.03, .09), r(.05, .13), 'bandpass', body * r(.7, 1.4), body, v * .7, 1.1);               // the channel opens twice
+  if (kind === 1) tone(t + r(0, .04), r(.05, .1), 'sine', r(1500, 2300), r(900, 2600), .028);                              // a chirp
+  if (kind === 2) { const w = r(300, 1200); tone(t, dur + .1, 'triangle', w, w * r(1.4, 2.6), .022); }                     // tuning in
+  if (foe && kind > 2) nz(t, dur + .12, 'bandpass', r(380, 700), r(300, 900), .16, 6);                                      // theirs is a worse radio
+  nz(t + dur * .6, Math.min(1.6, .25 + len * .02), 'bandpass', r(1700, 2600), r(1500, 2400), .013, .8);                    // faint hiss under the line
 }
 const bank = {
   gun: (t) => { nz(t, .07, 'bandpass', 1900, 700, .34, .8); tone(t, .06, 'square', 210, 80, .13); },

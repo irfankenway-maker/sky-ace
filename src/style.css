@@ -57,8 +57,8 @@ canvas,#cloud,#hurt{position:fixed;inset:0;width:100%;height:100%}
 #left{display:block;font-size:16px;line-height:1.1}
 #say{position:absolute;left:50%;top:37%;transform:translateX(-50%);font-size:30px;font-weight:700;text-align:center;white-space:nowrap;text-shadow:0 2px 6px #241a3dcc;pointer-events:none;opacity:0;transition:opacity .2s ease-out}
 #say.on{opacity:1}#say.warn{color:#fff;background:#d42a3a;padding:2px 18px;border-radius:4px;text-shadow:none}#say.kill{color:var(--sun);font-size:26px}
-#radio{position:absolute;left:50%;top:calc(var(--st) + 44px);width:max-content;max-width:min(52vw,470px);text-align:center;font-size:21px;line-height:1.15;padding:5px 14px 7px;border-radius:5px;background:#241a3d9e;pointer-events:none;opacity:0;transition:opacity .15s ease-out;text-wrap:balance}
-#radio.on{opacity:1}#radio b{margin-right:8px;font-weight:800;color:#a9cdff}#radio b.foe{color:var(--foe)}
+#radio{--c:#8ec5ff;position:absolute;left:50%;top:calc(var(--st) + 38px);width:max-content;max-width:min(54vw,520px);text-align:center;font-size:19px;line-height:1.16;pointer-events:none;opacity:0;text-wrap:balance;text-shadow:0 0 2px #140c26,0 0 3px #140c26,0 1px 3px #140c26,0 0 9px #140c26b0}#radio.foe{--c:#ff7f78}
+#radio.on{opacity:1}#radio b{display:block;font-size:15px;font-weight:700;line-height:1.05;color:var(--c)}#radio span::before,#radio span::after{color:var(--c);font-weight:800}#radio span::before{content:"\226A\2009"}#radio span::after{content:"\2009\226B"}
 #alarm{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-size:28px;font-weight:800;white-space:nowrap;background:#d42a3a;padding:1px 18px 3px;border-radius:4px;pointer-events:none;opacity:0}#alarm.on{opacity:1}#alarm.soft{background:#241a3dc0;font-size:19px;font-weight:600;top:auto;bottom:calc(var(--sb) + 4px);animation:none!important}
 #coach{position:absolute;inset:0;pointer-events:none;font-size:23px;text-shadow:0 1px 4px #241a3d}
 #coach span{position:absolute;text-align:center;transition:opacity .2s;text-wrap:balance}
@@ -168,7 +168,7 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 .ctl{transition:transform .08s ease-out}.ctl:not(.down){transition-duration:.18s}
 #missile.ready::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:4px solid #ff8a80;animation:ready .7s ease-out infinite}
 #say.on{animation:pop .22s ease-out}#alarm.on{animation:throb .5s ease-in-out infinite}
-#radio{transform:translateX(-50%) translateY(-10px);transition:opacity .15s ease-out,transform .2s ease-out}#radio.on{transform:translateX(-50%)}
+#radio{transform:translateX(-50%)}#radio.on{animation:heard .16s ease-out}@keyframes heard{0%{opacity:0;transform:translateX(-50%) scaleX(1.05)}40%{opacity:.8;transform:translateX(calc(-50% - 2px))}60%{opacity:.35;transform:translateX(calc(-50% + 2px))}100%{opacity:1;transform:translateX(-50%)}}
 #coach span{animation:inU .3s var(--e)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 
@@ -218,7 +218,8 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 /* a zoomed window can round one screen pixel short, so reach past the edge */
 .desk canvas,.desk #cloud,.desk #hurt{right:auto;bottom:auto;width:calc(100% + 1px);height:calc(100% + 1px)}.desk .dim,.desk .dim2,.desk #boot{right:-1px;bottom:-1px}
 
-#fresh{position:absolute;top:18px;right:max(24px,env(safe-area-inset-right));max-width:min(420px,46vw);margin:0;padding:8px 14px;border-radius:6px;background:#241a3dcc;font-size:18px;line-height:1.25;animation:fresh .35s ease-out}@keyframes fresh{from{opacity:0;transform:translateY(-10px)}}@media(prefers-reduced-motion:reduce){#fresh{animation:none}}
+#fresh{position:absolute;top:18px;right:max(24px,env(safe-area-inset-right));display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;border-radius:6px;background:#241a3de0;font-size:18px;line-height:1.2;animation:fresh .35s ease-out}#fresh button{min-height:44px;padding:4px 18px;border-radius:5px;background:var(--sun);color:var(--ink);font-size:19px;font-weight:700}#fresh button[disabled]{opacity:.6}@keyframes fresh{from{opacity:0;transform:translateY(-10px)}}
+#news{position:absolute;left:50%;bottom:calc(var(--sb) - 6px);transform:translate(-50%,8px);padding:2px 12px 3px;border-radius:4px;background:#241a3da6;color:var(--sun);font-size:16px;opacity:0;pointer-events:none;transition:opacity .3s ease-out,transform .3s ease-out}#news.on{opacity:1;transform:translate(-50%,0)}#pauseBtn.new::after{content:"";position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 2px #241a3dcc}#freshP{color:var(--sun);font-size:18px}@media(prefers-reduced-motion:reduce){#fresh,#radio.on{animation:none}}
 
 /* paint shop: schemes and patterns on the left, colours on the right, the jet turning in between */
 #turn{position:absolute;inset:0;touch-action:none;cursor:grab}#turn:active{cursor:grabbing}
@@ -281,8 +282,8 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 .pad #thr{width:8px;height:114px;right:calc(var(--sr) + var(--map) + 10px);bottom:var(--sb)}.pad #flare.hot{animation-name:arrive,flashrow!important}@keyframes flashrow{to{background:#fff3e2}}
 .pad #coach .f,.pad #coach .b,.pad #coach .x{right:var(--sr);bottom:calc(var(--sb) + 172px);width:250px}
 @media (max-height:440px){.pad{--map:132px}.pad #coach .f,.pad #coach .b,.pad #coach .x{bottom:calc(var(--sb) + 146px)}}
-#say{font-size:23px;top:28%!important}#say.kill{font-size:21px}#radio{font-size:18px;background:#241a3d80}
-@media (max-width:790px){body:not(.pad) #mapBox{width:106px;height:106px}}body:not(.pad) #radio{max-width:min(44vw,420px)}
+#say{font-size:23px;top:33.5%!important}#say.kill{font-size:21px}#radio{font-size:17px}#radio b{font-size:14px}
+@media (max-width:790px){body:not(.pad) #mapBox{width:106px;height:106px}}body:not(.pad) #radio{max-width:min(46vw,420px)}
 /* upgrade cards: each family has its own colour and picture */
 .miss{--f:#ff9d7a}.guns{--f:#ffd08a}.fly{--f:#8fc1ff}.hull{--f:#9be3a8}.trick{--f:#ffb3dd}.team{--f:#8fe6e0}.deal{--f:#ff6b6b}
 #cards button{border-top:6px solid var(--f);padding:11px 16px 12px;gap:4px;overflow:hidden;background:#33285a linear-gradient(180deg,color-mix(in srgb,var(--f) 20%,transparent),transparent 58%)}#cards .rare{border-color:var(--f);background-color:#56356a}
@@ -301,3 +302,5 @@ h2{font-weight:800;font-size:clamp(54px,17vh,92px);line-height:.86;text-wrap:bal
 #wipe #wipeK{font-size:20px;color:#cfe3ff}#wipe .row{display:flex;gap:16px;margin-top:16px}#wipe .big{font-size:28px;padding:11px 24px 13px;min-width:0}#wipeYes{background:none;box-shadow:inset 0 0 0 3px var(--foe);color:#ffb0a6}
 @media(max-height:469px){#run h2{font-size:38px}#runP{font-size:20px;margin-top:0}#routes{top:22%;height:35%}#routes button{padding:9px 15px;gap:2px}#routes b{font-size:28px}#routes i{margin:2px -15px -9px;padding:3px 15px 5px}#run .acts .big{font-size:28px;padding:9px 26px 11px}}
 @media(max-height:370px){#routes{top:20%;height:36%}#routes button{padding:7px 14px}#routes i{margin:1px -14px -7px;padding:2px 14px 4px}#routes p,#routes small,#routes i{font-size:17px}}
+/* on a phone the title fills the top of the menu, so the update takes the place of the pitch */
+@media (max-height:430px){#fresh{top:auto;right:auto;left:var(--sl);bottom:calc(var(--sb) + 8px);gap:12px}#menu:has(#fresh:not([hidden])) #pitch{visibility:hidden}}

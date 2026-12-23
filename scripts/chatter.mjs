@@ -1,0 +1,18 @@
+// Flies whole missions with the autopilot and listens to the radio: is there enough of it, does it vary, do people answer each other, does it fit.
+import { readFileSync } from 'node:fs'; import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const url = process.env.URL || 'http://localhost:4173', ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) process.exitCode = 1; }, only = process.argv[2]?.split(',');
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), jobs = only || ['0', '1', '3', '6', '7', '8', 'dogfight', 'convoy', 'trucks', 'escort', 'intercept', 'raid', 'chase', 'hold', 'ace'], out = []; let next = 0;
+const { TALK } = await import('../src/chatter.js'); const all = Object.values(TALK).flat(); ok('plenty to say', all.length > 450, `${all.length} conversations, ${all.flat().length} lines`); ok('every line is short', all.flat().every(([, s]) => s.length < 80));
+await Promise.all([0, 1, 2].map(async () => {
+  const p = await b.newPage({ viewport: { width: 832, height: 384 } }); p.on('pageerror', (e) => ok('no page errors', false, e.message)); await p.goto(url + '/?debug'); await p.waitForFunction(() => window.sa); await p.evaluate(readFileSync(new URL('./bot.js', import.meta.url), 'utf8'));
+  while (next < jobs.length) { const k = jobs[next++]; const r = await p.evaluate(async (k) => {
+    sa.save.flown = true; sa.settings.level = 'easy'; if (isNaN(k)) { sa.newRun(); Object.assign(sa.save.run, { step: 2 }); sa.save.run.routes[0] = sa.sortie(k, k === 'convoy' ? 'islands' : k === 'raid' || k === 'trucks' ? 'farm' : 'town', 3, 1); sa.setSel(0); await sa.takeOff(); } else await sa.fly(+k);
+    const g = sa.game, R = sa.radio, log = (R.log = []), at = []; let n = 0, on = 0, talk = 0, cuts = 0, was = null; while (!(g.result && g.endT > 6) && n++ < 16000) { window.bot(.8); g.step(1 / 60); R.step(1 / 60); on++; if (R.cur) talk++; if (log.length > at.length) at.push(Math.round(n / 6) / 10); }
+    const box = document.getElementById('radio'); let tall = 0; for (const l of log) { box.children[0].textContent = l.name; box.children[1].textContent = l.text; tall = Math.max(tall, box.offsetHeight); } R.log = null; return { k, end: g.result, secs: Math.round(on / 60), share: talk / on, tall, lines: log.map((l, i) => [at[i], l.name, l.text, l.foe, l.id]) };
+  }, k); out.push(r); }
+  await p.close();
+}));
+for (const r of out) { const c = new Map(); for (const l of r.lines) c.set(l[4], (c.get(l[4]) || 0) + 1); const twice = r.lines.length - new Set(r.lines.map((l) => l[2])).size, both = r.lines.some((l) => l[3]) && r.lines.some((l) => !l[3]); r.talks = [...c.values()].filter((n) => n > 1).length;
+  ok(`${r.k} ${r.end}`, r.lines.length > r.secs / 9 && both && r.talks > 0 && twice < r.lines.length * .12 && r.tall < 70, `${r.secs}s, ${r.lines.length} lines, ${r.talks} conversations, talking ${Math.round(r.share * 100)}%, ${twice} repeats, tallest ${r.tall}px`); if (process.env.READ) for (const l of r.lines) console.log(`   ${String(l[0]).padStart(5)} ${l[3] ? '\x1b[31m' : '\x1b[34m'}${l[1]}\x1b[0m: ${l[2]}`); }
+const who = new Set(out.flatMap((r) => r.lines.map((l) => l[1]))), said = new Set(out.flatMap((r) => r.lines.map((l) => l[2]))); ok('many voices', ['Sable', 'Rook', 'Juno', 'Brick', 'Orchard Control', 'Magpie', 'Pelican'].every((n) => only || who.has(n)) && (only || who.size > 20), `${who.size} speakers, ${said.size} different lines`); await b.close();

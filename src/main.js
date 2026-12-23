@@ -14,6 +14,8 @@ import { PATTERNS, SCHEMES, SWATCHES, FINISH, PARTS, factory, clean, same, apply
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
 import { pace, due, RATES, aboutRate } from './pace.js';
 import * as audio from './audio.js';
+import { makeRadio } from './radio.js';
+import { update, initUpdate, look, notice } from './update.js';
 import { pad, desktop, initPad, pollPad, setMode, layout, ACTIONS, nameOf, keysOf, keyName, bind, listen, holding, resetLayout, setSticks } from './pad.js';
 
 const $ = (id) => document.getElementById(id), debug = new URLSearchParams(location.search).has('debug'), num = (x) => x.toLocaleString('en');
@@ -64,7 +66,7 @@ function setState(s) {
   $('purse1').textContent = $('purse2').textContent = `${num(save.credits)} credits`; $('purse1').hidden = !save.flown || mode.free; $('purse2').hidden = mode.free;
 }
 // Swapping maps takes a moment on a phone, so cover it.
-async function goMenu(s = 'menu') { war = false; const m = MISSIONS[s === 'menu' ? Math.min(save.stage, MISSIONS.length - 1) : pick]; await cover(() => { loadWorld(m.map, m.palette); game.menu(save.jet, save.weapon); setState(s); paintMenu(); }, m); audio.music('menu'); }
+async function goMenu(s = 'menu') { war = false; const m = MISSIONS[s === 'menu' ? Math.min(save.stage, MISSIONS.length - 1) : pick]; await cover(() => { loadWorld(m.map, m.palette); game.menu(save.jet, save.weapon); setState(s); paintMenu(); }, m); audio.music('menu'); look(); }
 async function cover(fn, m) { const b = $('boot'), first = !world, need = first || world.id !== m.map || world.sky !== (m.palette ?? MAPS[m.map].sky); if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; await new Promise((r) => setTimeout(r, 420)); } fn(); if (need) { if (debug) tick(.016); render(); await breathe(); } b.className = 'off'; }
 function paintMenu() {
   paintLevel();
@@ -87,7 +89,7 @@ function openMap() {
 }
 $('list').onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { audio.play('tap'); openBrief(+b.dataset.i); } };
 async function openBrief(i) {
-  war = false; pick = i; const m = MISSIONS[i]; await cover(() => { loadWorld(m.map, m.palette); game.menu(save.jet, save.weapon); setState('brief'); }, m); audio.music('menu'); audio.prepare([...m.open, ...(m.waves[0].say || [])]);
+  war = false; pick = i; const m = MISSIONS[i]; await cover(() => { loadWorld(m.map, m.palette); game.menu(save.jet, save.weapon); setState('brief'); }, m); audio.music('menu'); audio.prepare();
   $('briefT').textContent = m.title; $('briefP').textContent = m.brief; $('briefL').textContent = `${JETS[save.jet].name} ${JETS[save.jet].nick} with ${WEAPONS[save.weapon].name} ${WEAPONS[save.weapon].nick}`;
 }
 // ---- hangar
@@ -181,7 +183,7 @@ let sure = 0; $('runQuit').onclick = () => { if (performance.now() > sure) { sur
 
 function takeOff() {
   const m = mission(); audio.startAudio(); audio.play('tap'); immerse();
-  return cover(() => { loadWorld(m.map, m.palette); radio.clear(); setState('play'); paintView(); hud.size(W, H, box); game.eye.copy(seat.eye(save.jet)); game.start(m, save.jet, save.weapon, war ? save.run : null); seat.warm(save.jet, renderer, game); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); for (const i of [0, 1, 2]) delete memo['rail' + i]; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(m.waves.flatMap((w) => w.say || []).concat(m.core || [], m.win || [])); if (!save.flown) startCoach(); }, m);
+  return cover(() => { loadWorld(m.map, m.palette); radio.reset(); setState('play'); paintView(); hud.size(W, H, box); game.eye.copy(seat.eye(save.jet)); game.start(m, save.jet, save.weapon, war ? save.run : null); seat.warm(save.jet, renderer, game); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); for (const i of [0, 1, 2]) delete memo['rail' + i]; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(); if (!save.flown) startCoach(); $('news').className = ''; notice(); }, m);
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
 function openPause() { setState('pause'); paintLevel(); $('toKeys').hidden = !(desktop || pad.seen); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; $('toWipe').hidden = !settingsOnly; }
@@ -245,21 +247,12 @@ function paintKeys() {
   const at = Object.keys(OWORD).map((k) => [k, keysOf(k).find((b) => CROSS[b])]), cross = at.every(([, b]) => b); $('dpad').classList.toggle('list', !cross);
   $('dpad').innerHTML = at.map(([k, b]) => `<b data-o="${k}" class="${cross ? CROSS[b] : ''}">${cross ? '' : `<i>${keyName(k) || 'None'}</i>`}${OWORD[k]}</b>`).join('') + (cross ? '<svg viewBox="0 0 60 60"><path d="M21 3h18v18h18v18H39v18H21V39H3V21h18z"/></svg>' : ''); for (const e of $('dpad').children) e.classList.toggle('sel', e.dataset.o === game.order);
 }
-const applySet = () => { for (const k of ['sound', 'music', 'voice']) audio.prefs[k] = settings[k]; audio.applyPrefs(); };
-for (const [id, k] of [['sSound', 'sound'], ['sMusic', 'music'], ['sVoice', 'voice'], ['sBuzz', 'buzz'], ['sPull', 'pull'], ['sGun', 'autogun'], ['sHelp', 'help'], ['sExp', 'expert'], ['sCock', 'cockpit']]) { $(id).checked = settings[k]; $(id).onchange = (e) => { settings[k] = e.target.checked; saveSettings(); applySet(); paintView(); }; }
+// ---------------------------------------------------------------- radio: subtitles, see radio.js
+const radio = makeRadio({ game, box: $('radio'), sound: audio.radio, ground: heightAt });
+const applySet = () => { for (const k of ['sound', 'music']) audio.prefs[k] = settings[k]; audio.applyPrefs(); if (radio.on !== settings.chat) { radio.on = settings.chat; radio.clear(); } };
+for (const [id, k] of [['sSound', 'sound'], ['sMusic', 'music'], ['sChat', 'chat'], ['sBuzz', 'buzz'], ['sPull', 'pull'], ['sGun', 'autogun'], ['sHelp', 'help'], ['sExp', 'expert'], ['sCock', 'cockpit']]) { $(id).checked = settings[k]; $(id).onchange = (e) => { settings[k] = e.target.checked; saveSettings(); applySet(); paintView(); }; }
 $('sSens').value = settings.sens; $('sSens').oninput = (e) => { settings.sens = +e.target.value; saveSettings(); }; applySet();
 
-// ---------------------------------------------------------------- radio: one voice at a time, story first
-const radio = {
-  q: [], t: 0, story: false,
-  clear() { this.q.length = 0; this.t = 0; this.story = false; $('radio').className = ''; audio.hush(); },
-  push(lines, now) { if (!lines) return; if (now) this.clear(); else if (!this.story) this.t = Math.min(this.t, .2); this.q.push(...lines.map((l) => [...l, true])); },
-  call(l) { if (!this.q.length && this.t <= 0) this.q.push([...l, false]); },
-  step(dt) {
-    if (this.t > 0 && (this.t -= dt) > 0) return; const l = this.q.shift(); if (!l) { if (this.on) { $('radio').className = ''; this.on = false; } this.story = false; return; }
-    this.on = true; this.story = l[2]; this.t = 1.4 + l[1].length * .06; const [b, s] = $('radio').children; b.textContent = l[0]; b.className = l[0] === 'Magpie' ? 'foe' : ''; s.textContent = l[1]; $('radio').className = 'on'; const me = l; this.cur = l; audio.speak(l[0], l[1]).then((d) => { if (this.cur === me && this.t > 0) this.t = d + .35; });
-  },
-};
 // ---- orders to the squadron: time slows down while the list is open
 function closeOrders() { $('orders').hidden = true; $('orderBtn').classList.remove('on'); game.menuSlow = false; }
 $('orderBtn').onpointerdown = (e) => { e.preventDefault(); if (!$('orders').hidden) return closeOrders(); audio.play('tap'); $('orders').innerHTML = ORDERS.map((o, i) => `<button data-o="${o.id}" class="${game.order === o.id ? 'sel' : ''}" style="animation-delay:${i * 30}ms">${o.name}</button>`).join(''); $('orders').hidden = false; $('orderBtn').classList.add('on'); game.menuSlow = true; };
@@ -272,7 +265,7 @@ addEventListener('keydown', (e) => { const i = ['Digit1', 'Digit2', 'Digit3', 'D
 function say(text, cls = '', t = 1.6) { const s = $('say'); s.className = ''; void s.offsetWidth; s.textContent = text; s.className = `on ${cls}`; sayT = t; }
 game.onEvent = (k, d, now) => {
   if (k === 'radio') radio.push(d, now);
-  if (k === 'call') radio.call(d);
+  if (k === 'chat') radio.chat(d, now);
   if (k === 'wave') say(d, '', 2);
   if (k === 'note' || k === 'nolock') say(d, '', 1.3);
   if (k === 'hit') say('Hit', '', .8);
@@ -331,7 +324,7 @@ initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), 
 const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the jet'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], wipe: [['A', 'Select'], ['B', 'Keep my progress']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
 function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, state === 'pause' && settingsOnly && k === 'B' ? 'Done' : t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Sky Ace in Steam.</span>' : ''; }
 initPad({ state: () => state, pause, view: toggleView, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, clearKey, changed: () => { paintLegend(); $('toKeys').hidden = !(desktop || pad.seen); if (coach) paintCoach(); } }); paintKeys();
-addEventListener('deck-update', (e) => { $('fresh').textContent = `Version ${e.detail} is ready. It starts the next time you open Sky Ace.`; $('fresh').hidden = false; });
+initUpdate({ desktop, inFlight: () => state === 'play', before: () => { audio.play('buy'); persist(); } });
 // Reset progress: a screen of its own that says what goes and what stays, with the safe answer first.
 $('toWipe').onclick = () => {
   audio.play('tap'); const s = save, won = Object.keys(s.best).length, up = Object.values(s.shop).reduce((a, n) => a + n, 0), n = (k, one, many) => `${num(k)} ${k === 1 ? one : many}`;
@@ -351,7 +344,7 @@ function tick(dt) {
   if (!debug || !window.bot || window.bot.off) readInput(); game.hitT -= dt; game.pro = settings.expert; game.coaching = coach > 0; for (let i = 0, n = dt > .02 ? 2 : 1; i < n; i++) game.step(dt / n); fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets); sky.material.uniforms.t.value += dt; world.update(game.t); sky.material.uniforms.fl.value = calm ? 0 : world.flash * .6; if (world.thunder !== rumble) { rumble = world.thunder; if (rumble && state !== 'menu') audio.play('thunder'); } radio.step(dt); if (game.inside && FLYING.includes(state)) { if (!seat.on || seat.cur !== seat.made[game.kind]) seat.show(game.kind); seat.update(game, cam, input, dt); } else if (seat.on) seat.hide();
   dry(dt); if (state === 'paint') { if (pad.on && (pad.look.x || pad.look.y)) spin(pad.look.x * dt * 2.6, pad.look.y * dt * 1.6); if ((game.spun -= dt) < 0) game.turn += dt * .35; }
   if (title.visible) { titleT = Math.min(1, titleT + dt / 1.2); const e = (1 - titleT) ** 4; title.position.set(0, title.userData.y + e * 30 + Math.sin(game.t * .5) * .25, -58 - e * 420); title.rotation.set(-e * .9, Math.sin(game.t * .35) * .035, 0); title.material.opacity = Math.min(1, titleT * 4); }
-  if (state === 'play') { paintHud(); cam.updateMatrixWorld(); hud.draw(game, cam, dirOf); if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = ''; if (coach && STEPS[coach - 1][2]()) { coach++; paintCoach(); } if (game.result && game.result !== 'win' && !ended && game.endT > 2) finish(); else if (game.result && !ended && game.endT > 3 && (!radio.q.length || game.endT > 16)) { if (radio.t <= 0 || game.endT > 16) finish(); } }
+  if (state === 'play') { paintHud(); cam.updateMatrixWorld(); hud.draw(game, cam, dirOf); if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = ''; if (coach && STEPS[coach - 1][2]()) { coach++; paintCoach(); } if (game.result && game.result !== 'win' && !ended && game.endT > 2) finish(); else if (game.result && !ended && game.endT > 3 && (!radio.on || !radio.q.length && radio.t < .3 || game.endT > (mission().kind ? 9 : 14))) finish(); }
   paintOver(); audio.engine(state === 'play' && !game.dead, game.boosting, Math.min(1, Math.abs(game.g - 1) / 7), game.p.speed);
 }
 function frame(t) {
@@ -363,7 +356,7 @@ function frame(t) {
     if (before && slowMs > before * .94 && slowMs > G + 2.3) { dpr = c; capped = true; resize(); } else if (slowMs > G + 2.3 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < G + .9 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
   }
 }
-await goMenu(); if (debug) window.sa = { persist, sortie, kinds, TWISTS, PRIZES, JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { persist, sortie, kinds, TWISTS, PRIZES, JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, update, look, notice, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;

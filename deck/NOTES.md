@@ -9,7 +9,7 @@
 
 If the buttons do nothing, open the game's page, press the controller icon, and choose a **Gamepad** layout.
 
-The game updates itself. When it is online it downloads the newest version while you play and starts it the next time you open the game. The Steam shortcut and your progress stay as they are.
+The game updates itself. When it is online it downloads the newest version while you play. The main menu then says so: choose **Restart and update**, or let it start the next time you open the game. A small sign shows it during a flight too. The Steam shortcut and your progress stay as they are.
 
 The game puts its own pictures in your Steam library when it opens: the cover, the wide cover, the banner and the logo. Restart Steam once if you still see the old ones.
 
