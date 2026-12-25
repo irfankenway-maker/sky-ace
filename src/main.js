@@ -344,7 +344,7 @@ function steady() { gaps = []; span = 0; sharp.slow = sharp.fine = 0; sharp.tria
 // Fewer lines, never fewer frames, if the graphics chip cannot keep up. A frame rate limit, here or on the Deck, is not a reason. Changes come before drawing, because a new size empties the picture.
 function focus(real, dt) {
   gaps.push(real); if ((span += dt) < .8) return; const g = gaps; gaps = []; span = 0; if (g.length < 8 || halted() || pace.looking || debug && !sharp.on) return;
-  const c = Math.min(devicePixelRatio || 1, 2), low = Math.min(c, desktop ? c * .75 : 1), px = Math.round(H * dpr), n = sharp.look({ gaps: g, chip: gauge.ms, want: Math.max(1 / 60, pace.want(pace.limit)), px, min: Math.round(H * low), top: Math.round(H * c), tick: pace.tick || undefined, now: performance.now() });
+  const c = Math.min(devicePixelRatio || 1, 2), low = Math.min(c, desktop ? c * .75 : 1), px = Math.round(H * dpr), n = sharp.look({ gaps: g, chip: gauge.ms, want: Math.max(1 / 60, pace.aim(pace.limit)), px, min: Math.round(H * low), top: Math.round(H * c), tick: pace.tick || undefined, now: performance.now() });
   if (n !== px) { dpr = Math.max(low, Math.min(c, n / H)); gauge.clear(); resize(); }
 }
 function tick(dt) {
