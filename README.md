@@ -22,7 +22,7 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Squadron button**: attack my target, pick your own targets, cover me, form up on me.
 - **Controller**: left stick steers, R2 and L2 speed up and slow down, B missile, X special, L1 flares, Y target, A guns, D-pad squadron orders, right stick looks around, and clicking it switches to the cockpit. **Change controls** in Settings puts any action on any button, two buttons each, and can swap the sticks.
 - **Reset progress**: in Settings on the main menu. It asks first; settings, controls and paint jobs stay, and Free Play has its own save.
-- **Frame rate limit**: 30, 45, 60, 90 or 120 in Settings and in the pause menu. The game plays at the same speed at every rate.
+- **Frame rate limit**: 30, 45, 60, 90 or 120 in Settings and in the pause menu. The game plays at the same speed at every rate. Pictures always stay on screen equally long, so a limit that doesn't fit the screen becomes the nearest one that does (60 on a 90 Hz screen is a steady 45), and Settings says so. A limit never costs sharpness.
 - Settings has **Expert flight** (roll, pull, stall), and switches for automatic guns and collision help.
 - Keyboard: arrows or WASD, Space guns, E missile, R special, G flares, T next target, F look at it, V cockpit, Shift boost, Q brake, 1 to 4 orders, P pause.
 

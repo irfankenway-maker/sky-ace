@@ -191,7 +191,7 @@ export class Game {
     if (p.pos.y > F.ceiling) this.drop(clamp((p.pos.y - F.ceiling) / 200, 0, 1) * 1.2 * dt, -1);
     if (settings.help) this.avoid(dt); this.edge(dt);
     // the aircraft slides a little before it bites
-    b.copy(p.fwd).multiplyScalar(p.speed); if (this.stalled) b.y -= 42; p.vel.lerp(b, 1 - Math.exp(-4.6 * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(false); this.poseJet(dt, Math.abs(pull));
+    b.copy(p.fwd).multiplyScalar(p.speed); if (this.stalled) b.y -= 42; p.vel.lerp(b, 1 - Math.exp(-4.6 * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(false, dt); this.poseJet(dt, Math.abs(pull));
   }
   drop(ang, s) { const p = this.p; rt.crossVectors(p.fwd, Y); if (rt.lengthSq() < .001) rt.set(1, 0, 0).applyQuaternion(p.q); if (p.fwd.y > -.75) { p.q.premultiply(q1.setFromAxisAngle(rt.normalize(), ang * s)).normalize(); this.derive(); } }
   edge(dt) { const p = this.p, r = Math.hypot(p.pos.x, p.pos.z); this.out = clamp((r - ARENA) / 260, 0, 1); if (this.out > 0) { const e = wrap(Math.atan2(p.pos.x, p.pos.z) - p.yaw); p.q.premultiply(q1.setFromAxisAngle(Y, clamp(e * 1.6, -1, 1) * 1.4 * this.out * dt)).normalize(); this.derive(); } }
@@ -209,7 +209,7 @@ export class Game {
     this.derive(); if (settings.help && !end) this.avoid(dt); if (p.pos.y > FLIGHT.ceiling) this.drop(clamp((p.pos.y - FLIGHT.ceiling) / 200, 0, 1) * 1.3 * dt, -1); this.edge(dt);
     p.bank = damp(p.bank, clamp(-(p.sx + (this.veer || 0) * -.5) * 1.22, -1.4, 1.4), 6.5, dt); p.q.multiply(q1.setFromAxisAngle(FRONT, p.bank)).normalize(); this.derive();
     if (gas) { p.speed = clamp(p.speed + this.thrust(dt, end, load) * dt, (this.D.free ? 88 : 60) + 90 * (settings.help ? this.grab || 0 : 0), 390); this.stalling(dt); } else { p.speed += (want - p.speed) * (want > p.speed ? .75 + this.boosting * .6 : .6 + this.braking * 1.1) * dt; p.speed = clamp(p.speed - (p.fwd.y > 0 ? 1 - (this.grab || 0) : 1) * p.fwd.y * 26 * dt - load * 9 * this.J.bleed * this.M.keep * dt, 88 + 62 * (settings.help ? this.grab || 0 : 0), 390); } this.g = damp(this.g, 1 + load * p.speed / 26 * (1 + this.highG * .3), 6, dt);
-    b.copy(p.fwd).multiplyScalar(p.speed); p.vel.lerp(b, 1 - Math.exp(-6 * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(false); this.poseJet(dt, load * .95);
+    b.copy(p.fwd).multiplyScalar(p.speed); p.vel.lerp(b, 1 - Math.exp(-6 * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(false, dt); this.poseJet(dt, load * .95);
   }
   // Collision help: looks along several paths ahead, climbs over what it can and turns towards the open side of what it cannot.
   avoid(dt) {
@@ -222,7 +222,7 @@ export class Game {
     this.grab = damp(this.grab || 0, clamp(up / .8 + Math.abs(veer) * .7, 0, 1), 9, dt); this.help = damp(this.help, up > .25 || Math.abs(veer) > .25 ? 1 : 0, 8, dt); this.veer = damp(this.veer || 0, veer, 6, dt);
     if (up > 0) this.drop(up * dt, 1); if (Math.abs(this.veer) > .02) { p.q.premultiply(q1.setFromAxisAngle(Y, this.veer * dt)).normalize(); this.derive(); }
   }
-  contact(easy) {
+  contact(easy, dt) {
     const p = this.p, end = this.result === 'win'; let hit = 0;
     const h = Math.max(heightAt(p.pos.x, p.pos.z), 0) + 4;
     if (p.pos.y < h) { normalAt(p.pos.x, p.pos.z, n); if (p.pos.y < 6) n.copy(Y); hit = easy || end || n.y > .4 && p.vel.dot(n) / p.speed > -.5 ? 1 : 2; p.pos.y = h + 4; }
@@ -238,7 +238,7 @@ export class Game {
     // ground warning
     this.pull = false; if (!easy && !end) for (const s of [.5, 1, 1.5, 2]) if (p.pos.y + p.vel.y * s < Math.max(0, heightAt(p.pos.x + p.vel.x * s, p.pos.z + p.vel.z * s)) + 4) { this.pull = true; break; }
     if (this.pull && settings.help && this.help > .3) this.pull = false;   // no alarm while the collision help has it in hand
-    this.cloud = this.cloud + (clamp(cloudiness(this.world.clouds, p.pos) * 2.2, 0, 1) - this.cloud) * .12;
+    this.cloud = this.cloud + (clamp(cloudiness(this.world.clouds, p.pos) * 2.2, 0, 1) - this.cloud) * (1 - Math.exp(-7.7 * dt));
   }
   poseJet(dt, load) {
     const p = this.p, j = this.jet, u = j.userData; if (u.swing) { const w = clamp((p.speed - 140) / 120, 0, 1) * .72; u.swing[0].rotation.y = -w; u.swing[1].rotation.y = w; } j.position.copy(p.pos); j.quaternion.copy(p.q); j.updateMatrixWorld();
@@ -266,7 +266,8 @@ export class Game {
     // guns fire by themselves when the nose is on an enemy
     this.gunT -= dt; const reach = 620 * M.reach; let g = null, gb = settings.autogun ? .13 : 0; if (gb) for (const d of this.drones) if (d.dist < reach && d.ang < gb) { gb = d.ang; g = d; } if (g && !(this.t > (g.gc || 0))) { if (!g.gs) g = null; } else if (g) { g.gc = this.t + .2; g.gs = this.sees(p.pos, g.pos); if (!g.gs) g = null; }
     this.firing = !!g || input.fire; if (this.firing && this.gunT <= 0) {
-      this.gunT = .085; this.side = -(this.side || 1); this.shots++; const from = b.set(this.side * 1.4, -.1, -6).applyMatrix4(this.jet.matrixWorld).clone(), dir = p.fwd.clone(), at = g || t;
+      this.gunT = Math.max(this.gunT, -dt) + .1;   // what is left over counts, so the gun is as quick at every frame rate
+       this.side = -(this.side || 1); this.shots++; const from = b.set(this.side * 1.4, -.1, -6).applyMatrix4(this.jet.matrixWorld).clone(), dir = p.fwd.clone(), at = g || t;
       if (at) { c.copy(at.pos).addScaledVector(at.vel, at.pos.distanceTo(from) / 1000).sub(from).normalize(); const off = Math.acos(clamp(c.dot(dir), -1, 1)); if (off < .22) dir.lerp(c, off < .15 ? .97 : .6).normalize(); }
       dir.x += (Math.random() - .5) * .008; dir.y += (Math.random() - .5) * .008; this.bullets.push({ p: from, v: dir.multiplyScalar(1000), life: .7 * M.reach + .15, w: 1.5, len: 26, col: MINE, foe: false, dmg: 4.6 * this.J.gun * M.gun * this.hot(), gun: true }); play('gun'); this.fx.p(from.x, from.y, from.z, p.vel.x, p.vel.y, p.vel.z, .06, 5, 3, [1, .75, .35], .8, 1);
     }

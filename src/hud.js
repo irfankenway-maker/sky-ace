@@ -9,7 +9,8 @@ export class Hud {
   ground(x, z) { return Math.max(0, heightAt(x, z)); }
   clear() { this.x.clearRect(0, 0, this.w, this.h); }
   proj(p, cam) { v.copy(p).project(cam); f.copy(p).applyMatrix4(cam.matrixWorldInverse); return { x: (v.x * .5 + .5) * this.w, y: (-v.y * .5 + .5) * this.h, back: f.z > 0 }; }
-  draw(g, cam, dirOf) {
+  draw(g, cam, dirOf, dt = 1 / 60) {
+    this.dt = dt;
     const c = this.x, { w, h } = this, t = g.t; this.clear(); if (g.dead) return; this.touch = !document.body.classList.contains('pad');   // keep clear of the buttons under the right thumb
     c.lineCap = 'round'; c.textAlign = 'center'; c.font = '700 15px "Saira Extra Condensed",sans-serif';
     const stroke = (col, lw) => { c.strokeStyle = INK; c.lineWidth = lw + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
@@ -74,7 +75,7 @@ export class Hud {
   place() { const key = document.body.className + this.w + 'x' + this.h; if (key === this.key && this.box) return this.box; const r = document.getElementById('mapBox').getBoundingClientRect(); if (!r.width) return null; this.key = key; return (this.box = { x: r.left, y: r.top, s: r.width }); }
   // Your jet sits below the middle and always flies up. Aircraft are arrows that point where they fly, ground targets are squares, missiles are darts with a tail.
   radar(g) {
-    const m = this.place(); if (!m) return; const c = this.x, S = m.s, u = Math.max(1, S / 118), p = g.p, ox = m.x + S / 2, oy = m.y + S * .62, z = this.zoom = (this.zoom || 1000) + (Math.max(1000, Math.min(2200, (g.target?.dist || 0) * 1.2)) - (this.zoom || 1000)) * .03, K = S * .62 / z, hot = !!g.inc, blink = Math.sin(g.t * 16) > -.2;
+    const m = this.place(); if (!m) return; const c = this.x, S = m.s, u = Math.max(1, S / 118), p = g.p, ox = m.x + S / 2, oy = m.y + S * .62, z = this.zoom = (this.zoom || 1000) + (Math.max(1000, Math.min(2200, (g.target?.dist || 0) * 1.2)) - (this.zoom || 1000)) * (1 - Math.exp(-1.83 * this.dt)), K = S * .62 / z, hot = !!g.inc, blink = Math.sin(g.t * 16) > -.2;
     c.save(); c.beginPath(); c.roundRect(m.x, m.y, S, S, 5); c.fillStyle = this.touch ? 'rgba(30,22,54,.56)' : 'rgba(30,22,54,.7)'; c.fill(); c.strokeStyle = hot && blink ? FOE : 'rgba(255,243,226,.5)'; c.lineWidth = hot ? 2.5 : 1.5; c.stroke(); c.clip();
     const co = Math.cos(p.yaw), si = Math.sin(p.yaw), at = (x, z) => { const dx = x - p.pos.x, dz = z - p.pos.z; return [(dx * co - dz * si) * K, (dx * si + dz * co) * K]; }, turn = (v) => Math.atan2(v.x * co - v.z * si, -(v.x * si + v.z * co));
     // a grid that slides and turns with the world

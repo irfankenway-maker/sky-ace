@@ -12,7 +12,7 @@ import { Cockpit } from './cockpit.js';
 import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, PRIZES, TWISTS, sortie, kinds, RUN_LEN, shopMax, shopCost, routes, draw, mods, save, persist, mode, setFree, resetSave } from './campaign.js';
 import { PATTERNS, SCHEMES, SWATCHES, FINISH, PARTS, factory, clean, same, apply, dry, thumb } from './paint.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
-import { pace, due, RATES, aboutRate } from './pace.js';
+import { pace, sharp, RATES, aboutRate } from './pace.js'; import { Gauge } from './gauge.js';
 import * as audio from './audio.js';
 import { makeRadio } from './radio.js';
 import { update, initUpdate, look, notice } from './update.js';
@@ -183,7 +183,7 @@ let sure = 0; $('runQuit').onclick = () => { if (performance.now() > sure) { sur
 
 function takeOff() {
   const m = mission(); audio.startAudio(); audio.play('tap'); immerse();
-  return cover(() => { loadWorld(m.map, m.palette); radio.reset(); setState('play'); paintView(); hud.size(W, H, box); game.eye.copy(seat.eye(save.jet)); game.start(m, save.jet, save.weapon, war ? save.run : null); seat.warm(save.jet, renderer, game); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); for (const i of [0, 1, 2]) delete memo['rail' + i]; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(); if (!save.flown) startCoach(); $('news').className = ''; notice(); }, m);
+  return cover(() => { loadWorld(m.map, m.palette); radio.reset(); setState('play'); pace.go(); steady(); paintView(); hud.size(W, H, box); game.eye.copy(seat.eye(save.jet)); game.start(m, save.jet, save.weapon, war ? save.run : null); seat.warm(save.jet, renderer, game); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); for (const i of [0, 1, 2]) delete memo['rail' + i]; $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(m.waves.some((w) => w.boss || w.air?.includes('su57')) ? 'boss' : 'flight'); audio.prepare(); if (!save.flown) startCoach(); $('news').className = ''; notice(); }, m);
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
 function openPause() { setState('pause'); paintLevel(); $('toKeys').hidden = !(desktop || pad.seen); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; $('toWipe').hidden = !settingsOnly; }
@@ -197,7 +197,7 @@ $('briefHangar').onclick = () => { audio.play('tap'); openHangar('brief'); };
 $('endHangar').onclick = () => { audio.play('tap'); game.menu(save.jet, save.weapon); audio.music('menu'); openHangar('menu'); };
 for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'keys') { hush(); openPause(); } else if (state === 'wipe') openPause(); else if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
 $('opt').onclick = () => { audio.startAudio(); audio.play('tap'); settingsOnly = true; openPause(); };
-$('resume').onclick = () => { audio.resume(); if (settingsOnly) setState('menu'); else { setState('play'); immerse(); } };
+$('resume').onclick = () => { audio.resume(); if (settingsOnly) setState('menu'); else { pace.go(); steady(); setState('play'); immerse(); } };
 $('quit').onclick = $('home').onclick = () => { audio.resume(); audio.play('tap'); radio.clear(); goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else if (!halted()) audio.resume(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode: fullscreen)').matches) pause(); });
@@ -209,14 +209,16 @@ addEventListener('keydown', (e) => { if ((e.code === 'KeyV' || e.code === 'KeyC'
 // Difficulty sits in Settings, on every briefing and on the Long War page.
 const LVL = [...document.querySelectorAll('.lvl')]; for (const e of LVL) { e.setAttribute('role', 'group'); e.setAttribute('aria-label', 'Difficulty'); e.insertAdjacentHTML('afterbegin', '<span>Difficulty</span>' + ['easy', 'normal', 'ace'].map((l) => `<button data-l="${l}">${LEVELS[l].name}</button>`).join('')); e.onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; settings.level = b.dataset.l; saveSettings(); audio.play('tap'); paintLevel(); }; }
 const SPEED = { throttle: 'Hold to speed up or slow down. Let go and the jet carries its speed.', meter: 'Boost drains a meter that refills. Let go and the jet returns to cruise at once.' };
-const paintLevel = (about) => {
+let telling = false;   // Settings is showing what the frame rate limit gives
+const paintLevel = (about, rate = false) => {
+  telling = rate;
   for (const e of LVL) { e.hidden = mode.free; for (const b of e.querySelectorAll('button')) { b.classList.toggle('sel', b.dataset.l === settings.level); b.setAttribute('aria-pressed', b.dataset.l === settings.level); } if (e.querySelector('p')) e.querySelector('p').textContent = LEVELS[settings.level].about; }
   for (const b of $('speed').querySelectorAll('button')) { b.classList.toggle('sel', b.dataset.s === settings.speed); b.setAttribute('aria-pressed', b.dataset.s === settings.speed); }
   for (const b of $('fps').querySelectorAll('button')) { b.classList.toggle('sel', +b.dataset.f === settings.fps); b.setAttribute('aria-pressed', +b.dataset.f === settings.fps); }
   $('aboutP').textContent = about || (mode.free ? SPEED[settings.speed] : LEVELS[settings.level].about + (state === 'pause' && !settingsOnly ? ' Starts with your next flight.' : ''));
 };
 if (!RATES.includes(settings.fps)) settings.fps = 120; pace.limit = settings.fps; $('fps').insertAdjacentHTML('beforeend', RATES.map((n) => `<button data-f="${n}">${n}</button>`).join(''));
-$('fps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pace.limit = settings.fps = +b.dataset.f; steady(); saveSettings(); audio.play('tap'); paintLevel(aboutRate()); };
+$('fps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pace.limit = settings.fps = +b.dataset.f; sharp.reset(); steady(); saveSettings(); audio.play('tap'); paintLevel(aboutRate(!!window.deck), true); };
 $('speed').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; settings.speed = b.dataset.s; document.body.classList.toggle('gas', b.dataset.s === 'throttle'); saveSettings(); audio.play('tap'); paintLevel(SPEED[settings.speed]); }; paintLevel();
 
 // ---- controller layout: every action on any button, two buttons each
@@ -337,26 +339,28 @@ $('freeBtn').onclick = () => { audio.startAudio(); audio.play('buy'); setFree(!m
 if (desktop) {  $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
 
 // ---------------------------------------------------------------- loop
-let drawn = null, last = performance.now(), slowMs = 16, frames = 0, hold = 0, wait = 600, before = 0, capped = false;
-const goal = () => Math.max(1000 / 60, 1000 / pace.limit), steady = () => { slowMs = goal(); frames = before = 0; capped = false; };   // the resolution control aims for the chosen rate, up to 60
+let drawn = null, last = 0, work = 0, gaps = [], span = 0; const gauge = new Gauge(renderer.getContext()); pace.probe = !!window.deck; window.deck?.onScreen?.((s) => { pace.told(s.hz, s.limit); sharp.reset(); steady(); if (telling) paintLevel(aboutRate(true), true); });
+function steady() { gaps = []; span = 0; sharp.slow = sharp.fine = 0; sharp.trial = null; }
+// Fewer lines, never fewer frames, if the graphics chip cannot keep up. A frame rate limit, here or on the Deck, is not a reason. Changes come before drawing, because a new size empties the picture.
+function focus(real, dt) {
+  gaps.push(real); if ((span += dt) < .8) return; const g = gaps; gaps = []; span = 0; if (g.length < 8 || halted() || pace.looking || debug && !sharp.on) return;
+  const c = Math.min(devicePixelRatio || 1, 2), low = Math.min(c, desktop ? c * .75 : 1), px = Math.round(H * dpr), n = sharp.look({ gaps: g, chip: gauge.ms, want: Math.max(1 / 60, pace.want(pace.limit)), px, min: Math.round(H * low), top: Math.round(H * c), tick: pace.tick || undefined, now: performance.now() });
+  if (n !== px) { dpr = Math.max(low, Math.min(c, n / H)); gauge.clear(); resize(); }
+}
 function tick(dt) {
   if (halted()) return; if (game.menuSlow) dt *= .3;
   if (!debug || !window.bot || window.bot.off) readInput(); game.hitT -= dt; game.pro = settings.expert; game.coaching = coach > 0; for (let i = 0, n = dt > .02 ? 2 : 1; i < n; i++) game.step(dt / n); fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets); sky.material.uniforms.t.value += dt; world.update(game.t); sky.material.uniforms.fl.value = calm ? 0 : world.flash * .6; if (world.thunder !== rumble) { rumble = world.thunder; if (rumble && state !== 'menu') audio.play('thunder'); } radio.step(dt); if (game.inside && FLYING.includes(state)) { if (!seat.on || seat.cur !== seat.made[game.kind]) seat.show(game.kind); seat.update(game, cam, input, dt); } else if (seat.on) seat.hide();
   dry(dt); if (state === 'paint') { if (pad.on && (pad.look.x || pad.look.y)) spin(pad.look.x * dt * 2.6, pad.look.y * dt * 1.6); if ((game.spun -= dt) < 0) game.turn += dt * .35; }
   if (title.visible) { titleT = Math.min(1, titleT + dt / 1.2); const e = (1 - titleT) ** 4; title.position.set(0, title.userData.y + e * 30 + Math.sin(game.t * .5) * .25, -58 - e * 420); title.rotation.set(-e * .9, Math.sin(game.t * .35) * .035, 0); title.material.opacity = Math.min(1, titleT * 4); }
-  if (state === 'play') { paintHud(); cam.updateMatrixWorld(); hud.draw(game, cam, dirOf); if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = ''; if (coach && STEPS[coach - 1][2]()) { coach++; paintCoach(); } if (game.result && game.result !== 'win' && !ended && game.endT > 2) finish(); else if (game.result && !ended && game.endT > 3 && (!radio.on || !radio.q.length && radio.t < .3 || game.endT > (mission().kind ? 9 : 14))) finish(); }
+  if (state === 'play') { paintHud(); cam.updateMatrixWorld(); hud.draw(game, cam, dirOf, dt); if (sayT > 0 && (sayT -= dt) <= 0) $('say').className = ''; if (coach && STEPS[coach - 1][2]()) { coach++; paintCoach(); } if (game.result && game.result !== 'win' && !ended && game.endT > 2) finish(); else if (game.result && !ended && game.endT > 3 && (!radio.on || !radio.q.length && radio.t < .3 || game.endT > (mission().kind ? 9 : 14))) finish(); }
   paintOver(); audio.engine(state === 'play' && !game.dead, game.boosting, Math.min(1, Math.abs(game.g - 1) / 7), game.p.speed);
 }
 function frame(t) {
-  requestAnimationFrame(frame); if (!due(t)) return; const ms = t - last; last = t; const dt = Math.min(ms / 1000, .05); if (dt <= 0 || document.hidden) return;
-  pollPad(dt); tick(dt); if (state === 'keys') litKeys(); if (!halted()) render(); drawn?.(t, dt);
-  // drop resolution, never frame rate, if the device gets hot; undo it if that did not help, as with a frame rate limit
-  if (ms < 200) slowMs += (ms - slowMs) * .04; hold--; if (++frames > 90 && !debug && !capped) {
-    frames = 0; const G = goal(), c = Math.min(devicePixelRatio || 1, 2), low = Math.min(c, desktop ? c * .75 : 1);
-    if (before && slowMs > before * .94 && slowMs > G + 2.3) { dpr = c; capped = true; resize(); } else if (slowMs > G + 2.3 && dpr > low) { before = slowMs; dpr = Math.max(low, dpr - .25); wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < G + .9 && dpr < c && hold < 0) { dpr = Math.min(c, dpr + .25); resize(); } }
-  }
+  requestAnimationFrame(frame); if (document.hidden) return; const draws = !halted(); if (!pace.wants(t, pace.limit, { draws, busy: Math.max(gauge.ms, work) })) return;
+  const w0 = performance.now(), real = last ? (t - last) / 1000 : 1 / 60; last = t; if (real <= 0) return; const dt = Math.min(draws ? pace.even(real) : real, .05);
+  focus(real, dt); pollPad(dt); tick(dt); if (state === 'keys') litKeys(); if (!halted()) { gauge.start(); render(); gauge.stop(); } work += (performance.now() - w0 - work) * .15; drawn?.(t, dt);
 }
-await goMenu(); if (debug) window.sa = { persist, sortie, kinds, TWISTS, PRIZES, JETS, STD, draw, mods, pace, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, update, look, notice, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { lines: (n) => { dpr = n / H; resize(); }, persist, sortie, kinds, TWISTS, PRIZES, JETS, STD, draw, mods, pace, sharp, gauge, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, dry, height: heightAt, game, input, settings, cam, renderer, scene, tick, render, seat, setState, takeOff, openRun, newRun, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, loadWorld, save, radio, update, look, notice, get world() { return world; }, fx, THREE, MISSIONS, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;

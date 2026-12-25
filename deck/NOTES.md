@@ -13,6 +13,8 @@ The game updates itself. When it is online it downloads the newest version while
 
 The game puts its own pictures in your Steam library when it opens: the cover, the wide cover, the banner and the logo. Restart Steam once if you still see the old ones.
 
+The game works together with the Deck's own frame limit, in the quick access menu. You can use that one, the one in the game's settings, or both.
+
 ## Free Play
 
 Choose **Free Play** on the main menu for relaxed flying: every jet, weapon, mission and upgrade is open, missiles and boost never run out, there is no clock, and nothing can bring you down. It has its own save. Choose **Leave Free Play** and your own progress is just as you left it.

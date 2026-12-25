@@ -1,6 +1,6 @@
 // The desktop and Steam Deck window. It serves the built game from its own address, so saves and offline files work as on the web.
 const { app, BrowserWindow, protocol, net, session, ipcMain } = require('electron'); const { spawn } = require('node:child_process');
-const { check } = require('./update.cjs'), { dress } = require('./art.cjs'), path = require('node:path'), { pathToFileURL } = require('node:url'), root = path.join(__dirname, 'dist');
+const { check } = require('./update.cjs'), { dress } = require('./art.cjs'), beat = require('./screen.cjs'), path = require('node:path'), { pathToFileURL } = require('node:url'), root = path.join(__dirname, 'dist');
 app.setName('Sky Ace'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.commandLine.appendSwitch('ignore-gpu-blocklist');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 const windowed = process.argv.includes('--windowed') || process.env.SKY_ACE_WINDOWED;
@@ -14,6 +14,7 @@ else app.whenReady().then(() => {
   w.on('resize', fit); w.webContents.on('did-finish-load', fit); fit();
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) e.preventDefault(); });
   w.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && k.key === 'F11') w.setFullScreen(!w.isFullScreen()); });
+  let now = null; beat.watch((s) => { now = s; if (!w.isDestroyed()) w.webContents.send('screen', s); }); w.webContents.on('did-finish-load', () => now && w.webContents.send('screen', now));   // what the Deck's screen really does
   w.loadURL('app://sky-ace/');
   dress({ pictures: path.join(__dirname, 'art'), word: 'skyace', data: app.getPath('userData') });   // its own pictures in the Steam library
   const keep = () => session.defaultSession.flushStorageData(); setInterval(keep, 4000); w.on('close', keep);   // so closing from Steam never loses a save
