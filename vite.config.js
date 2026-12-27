@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 // Writes sw.js with the exact list of built files, so the installed app opens offline.
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+import { NOTES } from './src/notes.js'; if (NOTES[0].v !== version) throw new Error(`Write the patch notes for ${version} first (src/notes.js)`);
 const sw = () => ({
   name: 'sw', apply: 'build', generateBundle(_, bundle) {
     const files = Object.keys(bundle).filter((f) => !f.endsWith('.woff') && f !== 'index.html').map((f) => '/' + f).concat('/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'), sound = readdirSync('public/audio').filter((f) => f.endsWith('.ogg')).map((f) => `/audio/${f}`);

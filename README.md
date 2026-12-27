@@ -5,7 +5,7 @@ A low-poly air combat game for phones. You are Comet, flight lead of Halcyon squ
 - **Campaign**: nine story missions over farmland, desert, islands, sea ice, canyon plains and three cities, at different times of day and in different weather, against MiG and Sukhoi fighters, bombers, tanks, missile sites, radars, frigates and one very large drone.
 - **Long War**: a run of seven random sorties of twelve kinds: dogfights, tank columns, ship hunts, bomber raids and ace duels, but also guarding a transport, holding the line, stopping cruise missiles, raiding an airfield, burning a fuel convoy and chasing a radar plane. Some routes have a twist (no wingmen, an ace on your tail) and a better reward. Pick a route and an upgrade each time. 44 upgrades in six families (missiles, guns, flying, hull, decoys, support); three from one family switch on its bonus, risky deals give a lot and take something back, and two times per run you can ask for new cards. One life, but credits, jets and permanent upgrades stay.
 - **Places**: ten maps and ten skies (sunrise, clear day, noon, golden hour, sunset, dusk, moonlight, cold morning, storm, northern lights). Long War mixes them and avoids repeats.
-- **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37, F-35A and F-22A, each best at something and with real weaknesses; eleven special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
+- **Hangar**: F-16C, F/A-18E, A-10C, F-14D, F-15C, Su-35S, Su-37, F-35A and F-22A, each best at something and with real weaknesses; sixteen special weapons (missiles, bombs, rockets, a laser), and permanent upgrades.
 - **Paint shop**: every jet can wear its own colours: fourteen ready-made schemes, eleven camouflage patterns, any colour on five parts, and a matt, satin or metal finish. Free, live on the jet, and kept for each jet.
 - **Cockpits**: every jet has its own, laid out after the real one, with working dials, radar and stores displays (the F-35 has one screen across the whole panel and no head-up display), and a stick and throttle that move with you.
 - **Free Play**: a relaxed mode switched on and off from the main menu: everything unlocked, weapons that never run out, no clock, and nothing can bring you down. It has its own save, so your progress stays as it was.
@@ -48,6 +48,7 @@ Built with Three.js and Vite. The models, terrain and sound effects are made in 
 | `src/goals.js` | Long War sorties with a goal of their own: transport, cruise missiles, convoy, airfield |
 | `src/chatter.js`, `src/radio.js` | What the radio says, and the director that picks it |
 | `src/update.js` | Finds new versions and applies them from the main menu |
+| `src/notes.js` | Patch notes, shown from the main menu. Add an entry for every new version, or the build stops |
 | `src/campaign.js` | Story, missions, Long War, upgrades, jets, weapons, difficulty, prices, saved progress |
 | `src/game.js` | Flight, weapons, enemies, wingmen, collision help. Balance numbers are at the top |
 | `src/world.js`, `src/places.js` | The land of the ten maps; what stands and moves on it (towns, roads, traffic, trees, weather) |

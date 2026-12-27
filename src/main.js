@@ -12,7 +12,7 @@ import { Cockpit } from './cockpit.js';
 import { JETS, WEAPONS, LEVELS, MISSIONS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, PRIZES, TWISTS, sortie, kinds, RUN_LEN, shopMax, shopCost, routes, draw, mods, save, persist, mode, setFree, resetSave } from './campaign.js';
 import { PATTERNS, SCHEMES, SWATCHES, FINISH, PARTS, factory, clean, same, apply, dry, thumb } from './paint.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
-import { pace, sharp, RATES, aboutRate } from './pace.js'; import { Gauge } from './gauge.js';
+import { pace, sharp, RATES, aboutRate } from './pace.js'; import { Gauge } from './gauge.js'; import { openNotes, after } from './notes.js';
 import * as audio from './audio.js';
 import { makeRadio } from './radio.js';
 import { update, initUpdate, look, notice } from './update.js';
@@ -58,7 +58,7 @@ addEventListener('resize', resize); resize();
 if (desktop) new ResizeObserver((e) => { const b = e[0].devicePixelContentBoxSize?.[0]; if (b && Math.abs(b.inlineSize - innerWidth * devicePixelRatio) < 4) { box = [b.inlineSize, b.blockSize]; resize(true); } }).observe($('gl'), { box: 'device-pixel-content-box' });
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['menu', 'map', 'brief', 'hangar', 'paint', 'run', 'draft', 'pause', 'wipe', 'keys', 'end', 'play'], FLYING = ['play', 'pause', 'keys'], halted = () => (state === 'pause' || state === 'keys') && !settingsOnly;   // a flight stands still behind its pause menu
+const SCREENS = ['menu', 'map', 'brief', 'hangar', 'paint', 'run', 'draft', 'pause', 'wipe', 'keys', 'notes', 'end', 'play'], FLYING = ['play', 'pause', 'keys'], halted = () => (state === 'pause' || state === 'keys') && !settingsOnly;   // a flight stands still behind its pause menu
 let state = 'menu', pick = Math.min(save.stage, MISSIONS.length - 1), backTo = 'menu', settingsOnly = false, ended = false, sayT = 0, coach = 0, war = false, sel = 0;
 let fromPaint = false; const mission = () => (war ? save.run.routes[sel] : MISSIONS[pick]);
 function setState(s) {
@@ -68,7 +68,10 @@ function setState(s) {
 // Swapping maps takes a moment on a phone, so cover it.
 async function goMenu(s = 'menu') { war = false; const m = MISSIONS[s === 'menu' ? Math.min(save.stage, MISSIONS.length - 1) : pick]; await cover(() => { loadWorld(m.map, m.palette); game.menu(save.jet, save.weapon); setState(s); paintMenu(); }, m); audio.music('menu'); look(); }
 async function cover(fn, m) { const b = $('boot'), first = !world, need = first || world.id !== m.map || world.sky !== (m.palette ?? MAPS[m.map].sky); if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; await new Promise((r) => setTimeout(r, 420)); } fn(); if (need) { if (debug) tick(.016); render(); await breathe(); } b.className = 'off'; }
+// A mark on the patch notes after an update, until they have been opened. Somebody who has never flown has nothing to catch up on, and a pilot from before the notes existed only the versions since 4.4.5.
+function paintSeen() { if (!settings.seen) { settings.seen = ['sky-ace-save', 'sky-ace-free'].some((k) => /"flown":true/.test(localStorage.getItem(k))) ? '4.4.5' : update.version; saveSettings(); } $('toNotes').classList.toggle('un', after(update.version, settings.seen)); }
 function paintMenu() {
+  paintSeen();
   paintLevel();
   const all = save.stage >= MISSIONS.length, m = MISSIONS[Math.min(save.stage, MISSIONS.length - 1)]; $('freeBtn').textContent = mode.free ? 'Leave Free Play' : 'Free Play'; document.body.classList.toggle('free', mode.free); $('go').textContent = mode.free ? 'Fly' : all ? 'Fly again' : save.stage ? 'Continue' : 'Fly';
   $('war').textContent = save.run ? 'Resume war' : 'Long War'; $('pitch').textContent = mode.free ? 'Free Play: every jet, weapon and mission is open, and nothing can bring you down.' : all ? 'The sky is yours, Comet. The Long War is waiting.' : save.stage ? `Next: ${m.title}` : 'You are Comet, call sign of the newest pilot in Halcyon squadron.';
@@ -192,16 +195,17 @@ $('launch').onclick = $('again').onclick = takeOff;
 $('retry').onclick = () => { if (war || $('retry').dataset.run) { $('retry').dataset.run = ''; war = false; return openRun(); } if ($('retry').dataset.next) openBrief(pick + 1); else takeOff(); };
 $('pauseBtn').onclick = $('pauseBtn').onpointerup = pause;   // a tap right after a flick of the stick sends no click
 $('toMap').onclick = () => { audio.startAudio(); audio.play('tap'); openMap(); };
+$('toNotes').onclick = () => { audio.startAudio(); audio.play('tap'); const seen = settings.seen; settings.seen = update.version; saveSettings(); paintSeen(); setState('notes'); openNotes(seen, () => audio.play('tap')); };
 $('toHangar').onclick = () => { audio.startAudio(); audio.play('tap'); openHangar('menu'); };
 $('briefHangar').onclick = () => { audio.play('tap'); openHangar('brief'); };
 $('endHangar').onclick = () => { audio.play('tap'); game.menu(save.jet, save.weapon); audio.music('menu'); openHangar('menu'); };
-for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'keys') { hush(); openPause(); } else if (state === 'wipe') openPause(); else if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
+for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'keys') { hush(); openPause(); } else if (state === 'wipe') openPause(); else if (state === 'notes') setState('menu'); else if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
 $('opt').onclick = () => { audio.startAudio(); audio.play('tap'); settingsOnly = true; openPause(); };
 $('resume').onclick = () => { audio.resume(); if (settingsOnly) setState('menu'); else { pace.go(); steady(); setState('play'); immerse(); } };
 $('quit').onclick = $('home').onclick = () => { audio.resume(); audio.play('tap'); radio.clear(); goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else if (!halted()) audio.resume(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode: fullscreen)').matches) pause(); });
-addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') state === 'pause' ? $('resume').click() : state === 'keys' ? $('keysDone').click() : state === 'wipe' ? $('wipeNo').click() : pause(); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') state === 'pause' ? $('resume').click() : state === 'keys' ? $('keysDone').click() : state === 'wipe' ? $('wipeNo').click() : state === 'play' ? pause() : e.code === 'Escape' && $(state).querySelector('.back')?.click(); });
 function toggleView() { if (game.result || game.dead) return; settings.cockpit = !settings.cockpit; saveSettings(); $('sCock').checked = settings.cockpit; paintView(); audio.play('tap'); }
 const paintView = () => { $('viewBtn').classList.toggle('on', settings.cockpit); document.body.classList.toggle('seat', settings.cockpit); }; paintView();
 $('viewBtn').onpointerdown = (e) => { e.preventDefault(); toggleView(); };
@@ -323,7 +327,7 @@ function paintOver() { set('cl', FLYING.includes(state) ? Math.round(game.cloud 
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr'), flare: $('flare') });
 
 // ---------------------------------------------------------------- controller
-const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the jet'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], wipe: [['A', 'Select'], ['B', 'Keep my progress']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
+const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the jet'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], wipe: [['A', 'Select'], ['B', 'Keep my progress']], notes: [['L', 'Choose a version'], ['B', 'Back']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
 function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, state === 'pause' && settingsOnly && k === 'B' ? 'Done' : t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Sky Ace in Steam.</span>' : ''; }
 initPad({ state: () => state, pause, view: toggleView, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, clearKey, changed: () => { paintLegend(); $('toKeys').hidden = !(desktop || pad.seen); if (coach) paintCoach(); } }); paintKeys();
 initUpdate({ desktop, inFlight: () => state === 'play', before: () => { audio.play('buy'); persist(); } });

@@ -42,15 +42,15 @@ export function initPad(o) {
 // ---- menus: the stick or D-pad moves to the nearest button in that direction
 const seen = (e) => !e.disabled && e.offsetParent !== null, items = () => { const s = $(ui.state()); return s ? [...s.querySelectorAll('button,input')].filter(seen) : []; };
 const keyOf = (e) => e.id || ['i', 'k', 'id', 'tab'].map((k) => e.dataset[k] ?? '').join(':');
-const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#racks div:not(#tabs) .sel', paint: '#pics .sel,#pics button', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', wipe: '#wipeNo', end: '#retry', keys: '#binds button' };
+const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#racks div:not(#tabs) .sel', paint: '#pics .sel,#pics button', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', wipe: '#wipeNo', end: '#retry', keys: '#binds button', notes: '#vers .sel' };
 function focus(e) { if (!e) return; key = keyOf(e); e.focus({ preventScroll: true }); }
 function focusFirst() { const s = $(ui.state()); if (!s || !pad.on) return; const l = items(), sel = FIRST[ui.state()]; focus((sel || '*').split(',').map((q) => l.find((e) => e.matches(q))).find(Boolean) || l[0]); }
 function current() { const l = items(), a = document.activeElement; if (l.includes(a)) { key = keyOf(a); return a; } const same = l.find((e) => keyOf(e) === key); if (same) { same.focus({ preventScroll: true }); return same; } focusFirst(); return document.activeElement; }
 function move([dx, dy]) {
-  const from = current(); if (!from?.getBoundingClientRect) return; if (from.type === 'range' && dx) { from.value = +from.value + dx * from.step; from.dispatchEvent(new Event('input')); return ui.tap(); }
+  const from = current(); if (!from?.getBoundingClientRect) return; if (ui.state() === 'notes') { if (dx) return; if (dy < 0 && from.id === 'notesBack') { focus($('vers').querySelector('.sel')); return ui.tap(); } } if (from.type === 'range' && dx) { from.value = +from.value + dx * from.step; from.dispatchEvent(new Event('input')); return ui.tap(); }
   const a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
   for (const e of items()) { if (e === from) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, along = x * dx + y * dy, gap = dx ? Math.max(r.top - a.bottom, a.top - r.bottom) : Math.max(r.left - a.right, a.left - r.right), perp = Math.abs(dx ? y : x); if (along < 6) continue; const s = along + perp * .5 + (gap > -4 ? 1000 + gap * 2 : 0); if (s < bs) { bs = s; best = e; } }
-  if (!best) return; focus(best); if (best.closest('#racks') && !best.classList.contains('back') || best.closest('#routes')) best.click(); else ui.tap(); current();
+  if (!best) return; focus(best); if (best.closest('#racks') && !best.classList.contains('back') || best.closest('#routes') || best.closest('#vers')) best.click(); else ui.tap(); current();
 }
 function press() {
   const e = current(); if (!e) return; const st = ui.state(); if (st === 'hangar' && e.closest('#racks') && e.dataset.k) return $('take').disabled ? ui.tap() : $('take').click(); if (st === 'run' && e.closest('#routes')) return $('runGo').click(); e.click();

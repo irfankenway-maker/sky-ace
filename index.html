@@ -47,6 +47,7 @@
   <h1>Sky Ace</h1>
   <p id="pitch"></p>
   <p class="purse" id="purse1"></p>
+  <button id="toNotes" class="txt">Patch notes<i>New</i></button>
   <div id="fresh" role="status" hidden><span id="freshT"></span><button id="freshB"></button></div>
   <div class="acts"><button id="war" class="big alt">Long War</button><button id="go" class="big">Fly</button><div class="row"><button id="install" class="txt" hidden>Install app</button><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="freeBtn" class="txt"></button><button id="quitGame" class="txt" hidden>Quit</button></div></div>
 </main>
@@ -55,6 +56,11 @@
   <h2 id="mapT">Missions</h2>
   <ol id="list"></ol>
   <div class="acts corner"><button class="txt back">Back</button></div>
+</section>
+
+<section id="notes" class="screen dim2" hidden aria-labelledby="noteT">
+  <div id="log"><h3>Patch notes</h3><div id="vers" role="group" aria-label="Versions"></div><i class="more" id="versMore"></i><button class="txt back" id="notesBack">Back</button></div>
+  <article id="note"><h2 id="noteT"></h2><p id="noteD"></p><ul id="noteL"></ul></article><i class="more" id="noteMore"></i>
 </section>
 
 <section id="brief" class="screen" hidden aria-labelledby="briefT">
